@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Final Quiz</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: linear-gradient(to right, #0f172a, #1e293b);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.quiz-box {
+    background: rgba(0,0,0,0.7);
+    padding: 30px;
+    border-radius: 12px;
+    width: 350px;
+    text-align: center;
+    box-shadow: 0 0 15px rgba(0,0,0,0.5);
+}
+
+button {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    border: none;
+    border-radius: 6px;
+    background: #22c55e;
+    color: white;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #16a34a;
+    transform: scale(1.05);
+}
+</style>
+</head>
+
+<body>
+
+<div class="quiz-box">
+    <h2>🧠 Final Quiz</h2>
+    <p id="question"></p>
+
+    <button onclick="answer(0)" id="opt0"></button>
+    <button onclick="answer(1)" id="opt1"></button>
+    <button onclick="answer(2)" id="opt2"></button>
+</div>
+
+<script>
+
+let questions = [
+{
+    q: "Which is eco-friendly?",
+    options: ["Recycling", "Plastic waste", "Burning garbage"],
+    correct: 0
+},
+{
+    q: "What does Reduce mean?",
+    options: ["Use more items", "Use less waste", "Throw everything"],
+    correct: 1
+},
+{
+    q: "Which bin is for plastic?",
+    options: ["Wet bin", "Dry bin", "Food bin"],
+    correct: 1
+}
+];
+
+let current = 0;
+
+function loadQuestion() {
+    document.getElementById("question").innerText = questions[current].q;
+    document.getElementById("opt0").innerText = questions[current].options[0];
+    document.getElementById("opt1").innerText = questions[current].options[1];
+    document.getElementById("opt2").innerText = questions[current].options[2];
+}
+
+function answer(choice) {
+    if (choice === questions[current].correct) {
+        alert("Correct 👍");
+    } else {
+        alert("Wrong ❌");
+    }
+
+    current++;
+
+    if (current < questions.length) {
+        loadQuestion();
+    } else {
+        window.location.href = "/game";
+    }
+}
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>

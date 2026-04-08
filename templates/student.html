@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+            text-align: center;
+        }
+
+        h2 {
+            margin-top: 20px;
+        }
+
+        .levels {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 50px;
+        }
+
+        .level {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: #22c55e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 18px;
+            transition: 0.3s;
+        }
+
+        .level:hover {
+            transform: scale(1.1);
+        }
+
+        .locked {
+            background: gray;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+<h2>🎮 Welcome, {{ session['name'] }} 👋</h2>
+<p>Ready to start your learning journey?</p>
+<h2>🎮 Your Learning Levels</h2>
+
+<div class="levels">
+
+    <!-- Level 1 -->
+    <div class="level" onclick="goToLevel(1)">
+        1
+    </div>
+
+    <!-- Level 2 (locked for now) -->
+    <div class="level locked">
+        2 🔒
+    </div>
+
+</div>
+
+<script>
+function goToLevel(level) {
+    window.location.href = "/video";
+}
+</script>
+
+</body>
+</html>

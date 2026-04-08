@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Video Lesson</title>
+
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+        }
+
+        #quizBox {
+            display: none;
+            position: fixed;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: black;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        button {
+            padding: 10px;
+            margin: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>📺 Watch & Learn</h2>
+
+<div id="player"></div>
+
+<!-- QUIZ POPUP -->
+<div id="quizBox">
+    <h3>Quick Question!</h3>
+    <p>Why should we manage waste?</p>
+
+    <button onclick="resume()">Protect environment</button>
+    <button onclick="resume()">Increase pollution</button>
+</div>
+
+<script>
+
+// Load YouTube API
+var tag = document.createElement('script');
+tag.src = "https://www.youtube.com/iframe_api";
+document.body.appendChild(tag);
+
+var player;
+var quizShown = false;
+
+// Create player
+function onYouTubeIframeAPIReady() {
+    player = new YT.Player('player', {
+        height: '315',
+        width: '560',
+        videoId: 'aqz-KE-bpKQ',
+        events: {
+            'onStateChange': onPlayerStateChange
+        }
+    });
+}
+
+// Track video time
+function onPlayerStateChange(event) {
+    if (event.data == YT.PlayerState.PLAYING) {
+        checkTime();
+    }
+}
+
+// Check time continuously
+function checkTime() {
+    let interval = setInterval(() => {
+        let currentTime = player.getCurrentTime();
+
+        if (currentTime >= 30 && !quizShown) {
+            player.pauseVideo();
+            document.getElementById("quizBox").style.display = "block";
+            quizShown = true;
+            clearInterval(interval);
+        }
+
+        // When video ends → go to final quiz
+        if (player.getPlayerState() === 0) {
+            window.location.href = "/quiz";
+        }
+
+    }, 1000);
+}
+
+// Resume after answer
+function resume() {
+    document.getElementById("quizBox").style.display = "none";
+    player.playVideo();
+}
+
+</script>
+
+</body>
+</html>

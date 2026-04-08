@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Waste Sorting Game</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: linear-gradient(to right, #0f172a, #1e293b);
+    color: white;
+    text-align: center;
+}
+
+h2 {
+    margin-top: 20px;
+}
+
+/* ITEMS */
+.items {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-top: 40px;
+}
+
+.item {
+    text-align: center;
+    cursor: grab;
+}
+
+.item img {
+    width: 80px;
+    transition: 0.3s;
+}
+
+.item img:hover {
+    transform: scale(1.2);
+}
+
+/* BINS */
+.bins {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-top: 60px;
+}
+
+.bin {
+    width: 150px;
+    height: 150px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.wet { background: #22c55e; }
+.dry { background: #3b82f6; }
+.recycle { background: #f97316; }
+
+.bin:hover {
+    transform: scale(1.1);
+}
+
+/* MESSAGE */
+#msg {
+    margin-top: 30px;
+    font-size: 20px;
+    color: #22c55e;
+}
+</style>
+</head>
+
+<body>
+
+<h2>♻️ Waste Sorting Game</h2>
+<p>Drag items into correct bins</p>
+
+<div class="items">
+
+    <div class="item" draggable="true" id="banana">
+        <img src="/static/banana.png">
+        <p>Banana Peel</p>
+    </div>
+
+    <div class="item" draggable="true" id="paper">
+        <img src="/static/paper.png">
+        <p>Paper</p>
+    </div>
+
+    <div class="item" draggable="true" id="bottle">
+        <img src="/static/bottle.png">
+        <p>Plastic Bottle</p>
+    </div>
+
+</div>
+
+<div class="bins">
+
+    <div class="bin wet" ondrop="drop(event, 'wet')" ondragover="allowDrop(event)">
+        Wet Waste
+    </div>
+
+    <div class="bin dry" ondrop="drop(event, 'dry')" ondragover="allowDrop(event)">
+        Dry Waste
+    </div>
+
+    <div class="bin recycle" ondrop="drop(event, 'recycle')" ondragover="allowDrop(event)">
+        Recycle
+    </div>
+
+</div>
+
+<p id="msg"></p>
+
+<script>
+
+let score = 0;
+let total = 3;
+
+// ✅ FIXED DRAG LOGIC
+let items = document.querySelectorAll('.item');
+
+items.forEach(item => {
+    item.addEventListener("dragstart", function(e) {
+        e.dataTransfer.setData("text", item.id); // 🔥 FIX
+    });
+});
+
+function allowDrop(e) {
+    e.preventDefault();
+}
+
+function drop(e, bin) {
+    e.preventDefault();
+
+    let item = e.dataTransfer.getData("text");
+
+    let correct = {
+        banana: "wet",
+        paper: "dry",
+        bottle: "recycle"
+    };
+
+    if (correct[item] === bin) {
+        score++;
+        document.getElementById(item).style.opacity = "0.3";
+        document.getElementById(item).draggable = false;
+        document.getElementById("msg").innerText = "Correct! 👍";
+    } else {
+        document.getElementById("msg").innerText = "Wrong bin ❌";
+    }
+
+    checkCompletion();
+}
+
+function checkCompletion() {
+    let completed = document.querySelectorAll('.item[draggable="false"]');
+
+    if (completed.length === total) {
+        showResult();
+    }
+}
+
+function showResult() {
+
+    let message = "";
+
+    if (score === total) message = "🌟 Excellent!";
+    else if (score >= 2) message = "👍 Good job!";
+    else message = "😅 Try again!";
+
+    document.body.innerHTML = `
+        <div style="text-align:center; margin-top:100px; color:white;">
+            <h1>🎉 Level Complete!</h1>
+            <h2>Your Score: ${score}/${total}</h2>
+            <h3>${message}</h3>
+
+            <button onclick="nextLevel()" style="
+                padding:12px;
+                margin-top:20px;
+                background:#22c55e;
+                border:none;
+                color:white;
+                border-radius:8px;
+                cursor:pointer;
+                font-size:16px;
+            ">
+                Next Level 🔓
+            </button>
+        </div>
+    `;
+}
+
+function nextLevel() {
+    alert("Next Level Coming Soon 🚀");
+}
+
+</script>
+
+</body>
+</html>
