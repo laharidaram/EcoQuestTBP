@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Leaderboard | EcoQuest</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .leaderboard-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .leaderboard-header {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        .leaderboard-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .leaderboard-table th, .leaderboard-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .leaderboard-table tr:hover td {
+            background: #f8fafc;
+        }
+        .leaderboard-table th {
+            background: #f1f5f9;
+            color: #475569;
+            font-weight: 600;
+        }
+        .rank-1 { color: #d97706; font-weight: bold; font-size: 1.2rem; }
+        .rank-2 { color: #64748b; font-weight: bold; font-size: 1.1rem; }
+        .rank-3 { color: #92400e; font-weight: bold; font-size: 1.1rem; }
+    </style>
+</head>
+<body class="admin-body">
+    <nav class="admin-nav">
+        <div class="nav-brand">EcoQuest Leaderboard 🏆</div>
+        <div class="nav-user">
+            <a href="/dashboard" class="btn primary-btn" style="background:#4f46e5; text-decoration:none;">Back to Dashboard</a>
+        </div>
+    </nav>
+    <main class="admin-main">
+        <div class="leaderboard-container">
+            <div class="leaderboard-header">
+                <h2>🌍 {% if grade_class %}{{ grade_class }}{% else %}Global{% endif %} Eco-Warriors Leaderboard 🌍</h2>
+                <p>Top students making a difference!</p>
+            </div>
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Student Name</th>
+                        <th>Class</th>
+                        <th>Total Eco-Points</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in leaderboard %}
+                    <tr>
+                        <td>
+                            {% if entry.rank == 1 %}<span class="rank-1">🥇 1st</span>
+                            {% elif entry.rank == 2 %}<span class="rank-2">🥈 2nd</span>
+                            {% elif entry.rank == 3 %}<span class="rank-3">🥉 3rd</span>
+                            {% else %}<strong>#{{ entry.rank }}</strong>{% endif %}
+                        </td>
+                        <td style="font-weight: 500;">{{ entry.name }}</td>
+                        <td style="color: #64748b;">{{ entry.class }}</td>
+                        <td><strong style="color: #059669; font-size:1.1rem;">{{ entry.score }} pts</strong></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: #64748b; padding: 2rem;">No students on the leaderboard yet! Make some progress to appear here.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>

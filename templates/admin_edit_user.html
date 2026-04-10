@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit User | EcoQuest Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body class="admin-body">
+    <nav class="admin-nav">
+        <div class="nav-brand">EcoQuest Admin</div>
+        <div class="nav-user">
+            <a href="/dashboard" class="btn primary-btn-outline" style="border: none; margin-right: 1rem;">&larr;
+                Back</a>
+            <span>Welcome Admin 👋</span>
+            <a href="/" class="logout-btn">Logout</a>
+        </div>
+    </nav>
+
+    <main class="admin-main" style="max-width: 600px; margin: 2rem auto;">
+        <header class="admin-header">
+            <h2>Edit User</h2>
+            <p>Update details for {{ user.name }}</p>
+        </header>
+
+        <div class="admin-card">
+            <div class="card-body">
+                <form action="/admin/update_user/{{ user.id }}" method="POST" class="add-user-form">
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" name="name" value="{{ user.name }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" name="email" value="{{ user.email }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password (Leave empty to keep unchanged)</label>
+                        <input type="text" name="password" placeholder="••••••••">
+                    </div>
+                    <div class="form-group">
+                        <label>Role</label>
+                        <select name="role">
+                            <option value="student" {% if user.role=='student' %}selected{% endif %}>Student</option>
+                            <option value="teacher" {% if user.role=='teacher' %}selected{% endif %}>Teacher</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Class/Section</label>
+                        <input type="text" name="grade_class" value="{{ user.grade_class }}">
+                    </div>
+                    <button type="submit" class="btn primary-btn" style="width: 100%;">Update User</button>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+
+</html>

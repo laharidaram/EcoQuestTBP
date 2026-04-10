@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Cloud Drone Catcher - {{ module.title }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Inter', sans-serif; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top:0; left:0; z-index: 1;}
+        
+        #ui-layer { position: absolute; top:0; left:0; width:100%; height:100%; z-index: 2; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; box-sizing: border-box; }
+        .hud { display: flex; justify-content: space-between; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.5); font-size: 1.2rem; font-weight: bold; width: 100%; }
+        
+        .score-box { background: rgba(0,0,0,0.5); padding: 10px 20px; border-radius: 10px; border: 2px solid #38bdf8; }
+        
+        #game-over { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); padding: 40px; border-radius: 20px; text-align: center; border: 2px solid #38bdf8; color: white; pointer-events: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 20;}
+        #game-over h1 { margin-top:0; color: #ef4444; font-size: 2.5rem; }
+        #game-over p { font-size: 1.2rem; margin-bottom: 20px; }
+        .btn { padding: 12px 30px; font-size: 1.2rem; background: linear-gradient(135deg, #38bdf8, #0284c7); border: none; color: white; border-radius: 10px; cursor: pointer; font-weight: bold; transition: all 0.2s;}
+        .btn:hover { transform: scale(1.05); }
+
+        #start-screen { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); padding: 40px; border-radius: 20px; text-align: center; border: 2px solid #38bdf8; color: white; pointer-events: auto; z-index: 10; width: 450px; }
+        #start-screen h1 { color: #38bdf8; margin-top:0; }
+        .instructions { font-size: 1rem; color: #cbd5e1; margin-bottom: 25px; line-height: 1.5; text-align:left; }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="ui-layer">
+        <div class="hud">
+            <div class="score-box">Water Caught: <span id="scoreVal">0</span></div>
+            <div class="score-box" style="border-color:#ef4444;">Health: <span id="healthVal">100</span>%</div>
+        </div>
+    </div>
+
+    <div id="start-screen">
+        <h1>Drone Catcher!</h1>
+        <div class="instructions">
+            🚁 <b>Control the Eco-Drone!</b><br>
+            • Move your <b>Mouse</b> around the screen to fly the drone.<br>
+            • Catch the big <b>Blue Raindrops</b> for water points.<br>
+            • Dodge the <b>Green Acid Rain</b> or you will lose health!<br>
+            Ready for the storm?
+        </div>
+        <button class="btn" id="start-btn">Start Mission</button>
+    </div>
+
+    <div id="game-over">
+        <h1>Mission Ended!</h1>
+        <p>You collected <span id="finalScore" style="color:#22c55e; font-weight:bold; font-size:1.5rem;">0</span> points worth of water.</p>
+        <button class="btn" id="submit-btn" onclick="submitScore()">Submit Score & Return</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        const moduleId = {{ module.id }};
+        let isPlaying = false;
+        let score = 0;
+        let health = 100;
+        let fallSpeed = 0.2;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1e293b); // Dark storm sky
+        scene.fog = new THREE.Fog(0x1e293b, 10, 80);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        // Position camera to look down at an angle onto the playing field
+        camera.position.set(0, 15, 20);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0x404040, 1.5); 
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+        dirLight.position.set(5, 20, 10);
+        scene.add(dirLight);
+
+        // Invisible ground plane for raycasting (Mouse tracking)
+        const planeGeo = new THREE.PlaneGeometry(100, 100);
+        const planeMat = new THREE.MeshBasicMaterial({ visible: false });
+        const groundPlane = new THREE.Mesh(planeGeo, planeMat);
+        groundPlane.rotation.x = -Math.PI / 2;
+        scene.add(groundPlane);
+
+        // Ground visual
+        const gridHelper = new THREE.GridHelper(100, 50, 0x14532d, 0x064e3b);
+        gridHelper.position.y = -0.5;
+        scene.add(gridHelper);
+
+        // --- Create Drone ---
+        const droneGroup = new THREE.Group();
+        
+        // Body
+        const bodyGeo = new THREE.CylinderGeometry(1.5, 1.5, 0.5, 16);
+        const bodyMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
+        const body = new THREE.Mesh(bodyGeo, bodyMat);
+        droneGroup.add(body);
+
+        // Rotors
+        const rotorMat = new THREE.MeshLambertMaterial({ color: 0xef4444 });
+        const rotorPositions = [
+            [-2, 0.3, -2], [2, 0.3, -2],
+            [-2, 0.3, 2], [2, 0.3, 2]
+        ];
+        const rotors = [];
+        rotorPositions.forEach(pos => {
+            const rGeo = new THREE.CylinderGeometry(0.8, 0.8, 0.1, 8);
+            const rotor = new THREE.Mesh(rGeo, rotorMat);
+            rotor.position.set(pos[0], pos[1], pos[2]);
+            droneGroup.add(rotor);
+            rotors.push(rotor);
+        });
+
+        // The "Bucket" or Catcher underneath
+        const bucketGeo = new THREE.CylinderGeometry(1, 0.8, 1, 16);
+        const bucketMat = new THREE.MeshLambertMaterial({ color: 0x38bdf8});
+        const bucket = new THREE.Mesh(bucketGeo, bucketMat);
+        bucket.position.y = -0.5;
+        droneGroup.add(bucket);
+
+        droneGroup.position.set(0, 1, 0);
+        scene.add(droneGroup);
+
+
+        // --- Mouse Tracking Logic ---
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        window.addEventListener('mousemove', (event) => {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        // --- Rain Spawning Logic ---
+        const raindrops = [];
+        const blueRainMat = new THREE.MeshLambertMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.8 });
+        const greenRainMat = new THREE.MeshLambertMaterial({ color: 0x22c55e, transparent: true, opacity: 0.8 });
+        
+        // Raindrop shape
+        const sphereGeo = new THREE.SphereGeometry(0.8, 16, 16);
+
+        function spawnRain() {
+            if (!isPlaying) return;
+            const isAcid = Math.random() > 0.7; // 30% acid rain
+            const mesh = new THREE.Mesh(sphereGeo, isAcid ? greenRainMat : blueRainMat);
+            
+            // Random position in the sky
+            const rx = (Math.random() - 0.5) * 40;
+            const rz = (Math.random() - 0.5) * 30 - 5; // Spawn slightly more in front of camera
+            
+            mesh.position.set(rx, 30, rz);
+            mesh.userData = { isAcid: isAcid, active: true };
+            
+            scene.add(mesh);
+            raindrops.push(mesh);
+        }
+
+        setInterval(spawnRain, 400); // New drop every 400ms
+
+        // --- Animation Loop ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isPlaying) {
+                // Drone specific animations
+                rotors.forEach(r => r.rotation.y += 0.5);
+
+                // Update Drone Position based on Raycast
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObject(groundPlane);
+                
+                if (intersects.length > 0) {
+                    const target = intersects[0].point;
+                    // Lerp drone towards mouse pointer
+                    droneGroup.position.x += (target.x - droneGroup.position.x) * 0.1;
+                    droneGroup.position.z += (target.z - droneGroup.position.z) * 0.1;
+
+                    // Slight tilt based on movement direction
+                    droneGroup.rotation.z = (droneGroup.position.x - target.x) * -0.05;
+                    droneGroup.rotation.x = (droneGroup.position.z - target.z) * 0.05;
+                }
+
+                // Increase difficulty
+                fallSpeed += 0.00005;
+
+                // Move Raindrops and Collision
+                for (let i = raindrops.length - 1; i >= 0; i--) {
+                    let drop = raindrops[i];
+                    if (!drop.userData.active) continue;
+
+                    drop.position.y -= fallSpeed;
+
+                    // Collision Check (Sphere vs Drone Center)
+                    const dist = drop.position.distanceTo(droneGroup.position);
+                    
+                    if (dist < 2.5) {
+                        drop.userData.active = false;
+                        scene.remove(drop);
+                        
+                        if (drop.userData.isAcid) {
+                            health -= 34; // 3 touches = Game Over
+                            document.getElementById('healthVal').innerText = Math.max(0, health);
+                            scene.background.setHex(0x4ade80); // flash green
+                            setTimeout(() => scene.background.setHex(0x1e293b), 100);
+                            
+                            if (health <= 0) gameOver();
+                        } else {
+                            score += 5;
+                            document.getElementById('scoreVal').innerText = score;
+                            scene.background.setHex(0x38bdf8); // flash blue
+                            setTimeout(() => scene.background.setHex(0x1e293b), 100);
+
+                            if (score >= 50) {
+                                document.getElementById('finalScore').parentElement.innerHTML = 'You achieved the maximum limit of <span id="finalScore" style="color:#22c55e; font-weight:bold; font-size:1.5rem;">50</span> points!';
+                                gameOver();
+                            }
+                        }
+                    } else if (drop.position.y < -2) {
+                        // Drop hit the ground
+                        drop.userData.active = false;
+                        scene.remove(drop);
+                        raindrops.splice(i, 1);
+                    }
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            document.getElementById('finalScore').innerText = Math.min(50, score); 
+            document.getElementById('game-over').style.display = 'block';
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('start-screen').style.display = 'none';
+            isPlaying = true;
+        });
+
+        animate();
+
+        // Submit Score back to server
+        window.submitScore = function() {
+            let finalS = Math.min(50, score);
+            fetch("/submit_game/" + moduleId, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ score: finalS })
+            }).then(() => {
+                window.location.href = "/dashboard";
+            }).catch(() => { window.location.href = "/dashboard"; });
+        };
+    </script>
+</body>
+</html>

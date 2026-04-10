@@ -1,205 +1,1531 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-<title>Waste Sorting Game</title>
+    <title>Activity - {{ module.title }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-<style>
-body {
-    margin: 0;
-    font-family: Arial;
-    background: linear-gradient(to right, #0f172a, #1e293b);
-    color: white;
-    text-align: center;
-}
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
 
-h2 {
-    margin-top: 20px;
-}
+        .game-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
 
-/* ITEMS */
-.items {
-    display: flex;
-    justify-content: center;
-    gap: 30px;
-    margin-top: 40px;
-}
+        .game-header h2 {
+            color: #38bdf8;
+            font-size: 1.5rem;
+            margin-bottom: 0.3rem;
+        }
 
-.item {
-    text-align: center;
-    cursor: grab;
-}
+        .game-header p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
 
-.item img {
-    width: 80px;
-    transition: 0.3s;
-}
+        .score-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 90%;
+            max-width: 700px;
+            padding: 0.7rem 1rem;
+            margin-bottom: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
 
-.item img:hover {
-    transform: scale(1.2);
-}
+        .score-bar span {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
 
-/* BINS */
-.bins {
-    display: flex;
-    justify-content: center;
-    gap: 40px;
-    margin-top: 60px;
-}
+        .score-bar .score-value {
+            color: #22c55e;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
 
-.bin {
-    width: 150px;
-    height: 150px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    transition: 0.3s;
-}
+        .game-area {
+            width: 90%;
+            max-width: 700px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            min-height: 400px;
+        }
 
-.wet { background: #22c55e; }
-.dry { background: #3b82f6; }
-.recycle { background: #f97316; }
+        /* ===== CLICK GAME ===== */
+        .click-scene {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            justify-items: center;
+        }
 
-.bin:hover {
-    transform: scale(1.1);
-}
+        .click-item {
+            width: 120px;
+            height: 120px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
 
-/* MESSAGE */
-#msg {
-    margin-top: 30px;
-    font-size: 20px;
-    color: #22c55e;
-}
-</style>
+        .click-item:hover {
+            transform: scale(1.08);
+            border-color: #38bdf8;
+        }
+
+        .click-item.fixed {
+            border-color: #22c55e;
+            background: rgba(34, 197, 94, 0.15);
+            cursor: default;
+            opacity: 0.7;
+        }
+
+        .click-item .label {
+            font-size: 0.7rem;
+            margin-top: 0.3rem;
+            color: #94a3b8;
+        }
+
+        .click-item.fixed .label {
+            color: #22c55e;
+        }
+
+        /* ===== SORTING GAME ===== */
+        .sort-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .sort-item {
+            padding: 0.8rem 1.2rem;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            cursor: grab;
+            font-size: 1rem;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .sort-item:hover {
+            border-color: #38bdf8;
+            transform: translateY(-2px);
+        }
+
+        .sort-item.placed {
+            opacity: 0.3;
+            cursor: default;
+            pointer-events: none;
+        }
+
+        .sort-bins {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .sort-bin {
+            width: 180px;
+            min-height: 150px;
+            border-radius: 12px;
+            border: 3px dashed rgba(255, 255, 255, 0.2);
+            padding: 1rem;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .sort-bin.drag-over {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.1);
+        }
+
+        .sort-bin h4 {
+            font-size: 1.8rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .sort-bin p {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-bottom: 0.5rem;
+        }
+
+        .sort-bin .dropped-items {
+            font-size: 0.75rem;
+            color: #22c55e;
+        }
+
+        /* ===== MATCH GAME ===== */
+        .match-container {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .match-col {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .match-item {
+            padding: 0.8rem 1.2rem;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            font-size: 0.95rem;
+            min-width: 140px;
+        }
+
+        .match-item:hover {
+            border-color: #38bdf8;
+        }
+
+        .match-item.selected {
+            border-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.15);
+        }
+
+        .match-item.matched {
+            border-color: #22c55e;
+            background: rgba(34, 197, 94, 0.15);
+            cursor: default;
+        }
+
+        .match-item.wrong {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.15);
+        }
+
+        /* ===== CHOICE GAME ===== */
+        .choice-scenario {
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .choice-scenario .scenario-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .choice-scenario h3 {
+            color: #38bdf8;
+            margin-bottom: 0.5rem;
+        }
+
+        .choice-scenario p {
+            color: #cbd5e1;
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+        }
+
+        .choice-options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .choice-btn {
+            padding: 12px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.25s;
+            text-align: left;
+        }
+
+        .choice-btn:hover {
+            border-color: #38bdf8;
+            transform: translateX(4px);
+        }
+
+        .game-theme-panel {
+            border-radius: 18px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            background: rgba(255, 255, 255, 0.06);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .game-theme-panel strong {
+            color: #38bdf8;
+        }
+
+        .scene-banner {
+            display: inline-block;
+            margin-bottom: 1rem;
+            padding: 0.7rem 1rem;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.15);
+            color: #cffafe;
+            font-weight: 700;
+            box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.4);
+        }
+
+        .anime-glow {
+            text-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+        }
+
+        .mecha-stage {
+            background: radial-gradient(circle at top left, rgba(59, 130, 246, 0.35), transparent 25%),
+                radial-gradient(circle at bottom right, rgba(34, 197, 94, 0.25), transparent 25%),
+                linear-gradient(180deg, rgba(15, 23, 42, .95) 0%, rgba(15, 23, 42, .92) 100%);
+        }
+
+        .sun-stage {
+            background: radial-gradient(circle at top, rgba(253, 224, 71, 0.3), rgba(251, 191, 36, 0.15) 35%, rgba(245, 158, 11, 0.05) 100%);
+        }
+
+        .plant-stage {
+            background: linear-gradient(180deg, #0f172a 0%, #14532d 35%, #166534 70%, #0f172a 100%);
+        }
+
+        .farm-stage {
+            background: linear-gradient(180deg, #1f2937 0%, #22543d 40%, #3f6212 70%, #0f172a 100%);
+        }
+
+        .climate-stage {
+            background: linear-gradient(180deg, #0f172a 0%, #164e63 30%, #183b56 70%, #0f172a 100%);
+        }
+
+        .footprint-stage {
+            background: linear-gradient(180deg, #0f172a 0%, #1e3a8a 35%, #0f172a 100%);
+        }
+
+        .ocean-stage {
+            background: linear-gradient(180deg, #0f172a 0%, #0f4368 50%, #0e5d8f 100%);
+        }
+
+        .ninja-stage {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #0f172a 100%);
+            background-image: radial-gradient(circle at 75% 20%, rgba(56, 189, 248, 0.2), transparent 15%),
+                radial-gradient(circle at 20% 80%, rgba(34, 197, 94, 0.2), transparent 12%);
+        }
+
+        .tap-stage {
+            background: linear-gradient(180deg, #bae6fd 0%, #dbeafe 45%, #eff6ff 100%);
+        }
+
+        .forest-stage {
+            background: linear-gradient(180deg, #0f172a 0%, #134e24 40%, #0f172a 100%);
+        }
+
+        .choice-card {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.16);
+            border-radius: 18px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        .description-card {
+            background: rgba(15, 23, 42, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 18px;
+            padding: 1.3rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .choice-btn.correct-choice {
+            border-color: #22c55e;
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .choice-btn.wrong-choice {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .choice-btn:disabled {
+            cursor: default;
+            transform: none;
+        }
+
+        /* ===== STEPS GAME ===== */
+        .steps-container {
+            max-width: 450px;
+            margin: 0 auto;
+        }
+
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            margin-bottom: 0.8rem;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            opacity: 0.5;
+        }
+
+        .step-item.active {
+            opacity: 1;
+            border-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.08);
+        }
+
+        .step-item.done {
+            opacity: 1;
+            border-color: #22c55e;
+            background: rgba(34, 197, 94, 0.1);
+        }
+
+        .step-item.wrong-step {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .step-num {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .step-item.done .step-num {
+            background: #22c55e;
+            color: #0f172a;
+        }
+
+        .step-text {
+            font-size: 0.9rem;
+        }
+
+        /* ===== UPLOAD ACTIVITY ===== */
+        .upload-activity {
+            text-align: center;
+        }
+
+        .upload-activity .activity-icon {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+        }
+
+        .upload-activity h3 {
+            color: #f59e0b;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .upload-activity .activity-desc {
+            color: #cbd5e1;
+            font-size: 1rem;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .activity-steps {
+            text-align: left;
+            max-width: 450px;
+            margin: 0 auto 2rem auto;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .activity-steps h4 {
+            color: #38bdf8;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .activity-steps ol {
+            padding-left: 1.5rem;
+        }
+
+        .activity-steps li {
+            padding: 0.5rem 0;
+            color: #e2e8f0;
+            font-size: 0.95rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            line-height: 1.5;
+        }
+
+        .activity-steps li:last-child {
+            border-bottom: none;
+        }
+
+        .upload-box {
+            padding: 2rem;
+            border: 3px dashed #f59e0b;
+            border-radius: 16px;
+            background: rgba(245, 158, 11, 0.05);
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .upload-box p {
+            color: #f59e0b;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            font-size: 1.05rem;
+        }
+
+        .upload-box input[type="file"] {
+            color: white;
+            margin-bottom: 1rem;
+        }
+
+        .upload-btn {
+            padding: 12px 40px;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            border: none;
+            color: white;
+            border-radius: 12px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+        }
+
+        .skip-btn {
+            display: inline-block;
+            margin-top: 1rem;
+            padding: 10px 30px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #94a3b8;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .skip-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+        }
+
+        /* ===== COMMON ===== */
+        .game-instructions {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            padding: 0.8rem;
+            background: rgba(56, 189, 248, 0.08);
+            border-radius: 10px;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        .game-instructions p {
+            color: #38bdf8;
+            font-size: 0.85rem;
+        }
+
+        #gameFeedback {
+            text-align: center;
+            margin-top: 1rem;
+            font-weight: 600;
+            font-size: 1rem;
+            min-height: 1.5rem;
+        }
+
+        .results-box {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .results-box h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .results-box .final-score {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #22c55e, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 1rem 0;
+        }
+
+        .results-box .grade-msg {
+            font-size: 1.1rem;
+            color: #94a3b8;
+            margin-bottom: 1.5rem;
+        }
+
+        .next-btn {
+            display: inline-block;
+            padding: 14px 40px;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            border: none;
+            color: white;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(34, 197, 94, 0.3);
+        }
+
+        .next-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4);
+        }
+
+        /* ===== TAP GAME ===== */
+        .tap-scene {
+            position: relative;
+            width: 100%;
+            height: 350px;
+            background: linear-gradient(180deg, #87ceeb 0%, #87ceeb 60%, #8B7355 60%, #8B7355 65%, #228B22 65%);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .tap-room-label {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            z-index: 10;
+        }
+
+        .tap-girl {
+            position: absolute;
+            bottom: 60px;
+            left: 25%;
+            font-size: 5rem;
+            transition: left 1s ease;
+            z-index: 5;
+        }
+
+        .tap-girl.walking {
+            animation: girlBounce 0.5s infinite;
+        }
+
+        @keyframes girlBounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        .tap-fixture {
+            position: absolute;
+            bottom: 120px;
+            right: 20%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 4;
+        }
+
+        .tap-emoji {
+            font-size: 4rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .tap-emoji:hover {
+            transform: scale(1.15);
+        }
+
+        .water-stream {
+            width: 12px;
+            height: 80px;
+            background: linear-gradient(180deg, #00bfff, #0080ff);
+            border-radius: 0 0 6px 6px;
+            opacity: 0.8;
+            animation: waterFlow 0.4s infinite alternate;
+        }
+
+        @keyframes waterFlow {
+            0% {
+                height: 70px;
+                opacity: 0.7;
+            }
+
+            100% {
+                height: 85px;
+                opacity: 0.9;
+            }
+        }
+
+        .water-stream.closed {
+            display: none;
+        }
+
+        .water-puddle {
+            position: absolute;
+            bottom: 55px;
+            right: 15%;
+            width: 80px;
+            height: 15px;
+            background: rgba(0, 130, 255, 0.3);
+            border-radius: 50%;
+            animation: puddleGrow 2s infinite alternate;
+        }
+
+        @keyframes puddleGrow {
+            0% {
+                transform: scaleX(1);
+            }
+
+            100% {
+                transform: scaleX(1.3);
+            }
+        }
+
+        .water-puddle.closed {
+            display: none;
+        }
+
+        .tap-timer {
+            position: absolute;
+            top: 50px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #ef4444;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            z-index: 10;
+        }
+
+        .tap-waste-counter {
+            position: absolute;
+            top: 50px;
+            left: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #38bdf8;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            z-index: 10;
+        }
+
+        .tap-msg {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: #22c55e;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            z-index: 10;
+            display: none;
+        }
+
+        /* ===== MECHA VR GAME ===== */
+        .mecha-vr-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            overflow: hidden;
+            border-radius: 12px;
+            background: #000;
+            border: 2px solid #38bdf8;
+            cursor: crosshair;
+            box-shadow: 0 0 30px rgba(56, 189, 248, 0.2);
+        }
+
+        .mecha-world {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: url("data:image/svg+xml,%3Csvg width='1000' height='1000' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='1000' height='1000' fill='%230f172a'/%3E%3C!-- City Silhouette --%3E%3Cpath d='M0 800 L0 500 L50 500 L50 600 L100 600 L100 450 L180 450 L180 550 L250 550 L250 350 L320 350 L320 500 L400 500 L400 300 L480 300 L480 500 L550 500 L550 400 L650 400 L650 600 L720 600 L720 450 L800 450 L800 550 L850 550 L850 400 L950 400 L950 600 L1000 600 L1000 800 Z' fill='%231e293b'/%3E%3C!-- Grid --%3E%3Cg stroke='%2338bdf8' stroke-width='1' stroke-opacity='0.15'%3E%3Cpath d='M0 200 L1000 200 M0 400 L1000 400 M0 600 L1000 600 M0 800 L1000 800'/%3E%3Cpath d='M200 0 L200 1000 M400 0 L400 1000 M600 0 L600 1000 M800 0 L800 1000'/%3E%3C/g%3E%3C/svg%3E") repeat;
+            background-size: 800px;
+            transition: transform 0.1s ease-out;
+        }
+
+        .hud-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            box-shadow: inset 0 0 80px rgba(56, 189, 248, 0.4);
+            border: 8px solid rgba(56, 189, 248, 0.1);
+            z-index: 10;
+        }
+
+        .reticle {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 50px; height: 50px;
+            transform: translate(-50%, -50%);
+            border: 2px solid rgba(56, 189, 248, 0.8);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 11;
+        }
+        .reticle::before, .reticle::after {
+            content: ''; position: absolute; background: rgba(56, 189, 248, 0.8);
+        }
+        .reticle::before { top: 50%; left: -15px; right: -15px; height: 2px; transform: translateY(-50%); }
+        .reticle::after { left: 50%; top: -15px; bottom: -15px; width: 2px; transform: translateX(-50%); }
+
+        .smog-monster {
+            position: absolute;
+            width: 80px; height: 80px;
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.7) 0%, rgba(126, 34, 206, 0.4) 50%, transparent 80%);
+            border-radius: 50%;
+            animation: floatMonster 4s infinite ease-in-out alternate;
+            cursor: crosshair;
+        }
+        .smog-monster::after {
+            content: '👾';
+            position: absolute; top: 15px; left: 18px; font-size: 2.5rem;
+            filter: drop-shadow(0 0 10px #a855f7);
+        }
+        .smog-monster.destroyed {
+            background: radial-gradient(circle, #38bdf8 0%, #0284c7 50%, transparent 80%);
+            transform: scale(2);
+            opacity: 0;
+            transition: all 0.4s ease-out;
+            pointer-events: none;
+        }
+        .smog-monster.destroyed::after { content: '💥'; filter: none; font-size: 3rem; left: 10px; top:10px; }
+
+        @keyframes floatMonster {
+            0% { transform: translateY(0) rotate(-5deg); }
+            100% { transform: translateY(-30px) rotate(5deg); }
+        }
+
+        .laser-beam {
+            position: absolute;
+            width: 6px;
+            background: #38bdf8;
+            box-shadow: 0 0 15px #38bdf8, 0 0 30px #cffafe;
+            transform-origin: bottom center;
+            opacity: 1;
+            z-index: 5;
+            transition: opacity 0.1s;
+        }
+    </style>
 </head>
 
 <body>
 
-<h2>♻️ Waste Sorting Game</h2>
-<p>Drag items into correct bins</p>
-
-<div class="items">
-
-    <div class="item" draggable="true" id="banana">
-        <img src="/static/banana.png">
-        <p>Banana Peel</p>
+    <div class="game-header">
+        <h2 id="gameTitle">🎮 {{ module.title }} - Activity</h2>
+        <p id="gameSubtitle">Complete the activity to earn marks!</p>
     </div>
 
-    <div class="item" draggable="true" id="paper">
-        <img src="/static/paper.png">
-        <p>Paper</p>
+    <div class="score-bar" id="scoreBar">
+        <span>Activity Progress</span>
+        <span>Score: <span class="score-value" id="scoreDisplay">0</span>/50</span>
     </div>
 
-    <div class="item" draggable="true" id="bottle">
-        <img src="/static/bottle.png">
-        <p>Plastic Bottle</p>
-    </div>
+    <div class="game-area" id="gameArea"></div>
 
-</div>
+    <script>
+        var moduleId = {{ module.id }};
+        var moduleTitle = '{{ module.title|lower|replace(" ", "_")|replace("-", "_")|replace(":", "")|replace("&", "and")|replace("'", "")|replace(", ", "") }}';
+        var requiresUpload = {{ 'true' if module.requires_upload else 'false' }};
+        var score = 0;
 
-<div class="bins">
+        // ============================================================
+        // GAME DEFINITIONS
+        // ============================================================
+        var GAMES = {
 
-    <div class="bin wet" ondrop="drop(event, 'wet')" ondragover="allowDrop(event)">
-        Wet Waste
-    </div>
+            // ── MODULE 1: Water Detectives - TAP CLOSING GAME ──
+            "water_detectives": {
+                type: "tap_game",
+                theme: "tap",
+                instruction: "🚰 Real-world water saver: stop each running tap before the room floods and earn marks for fast action.",
+                scenes: [
+                    { room: "🍳 Kitchen", tap: "🚰", description: "A kitchen tap is leaking while the girl is cooking.", bg: "#fef3c7" },
+                    { room: "🛁 Bathroom", tap: "🚿", description: "A bathtub tap keeps running after a bath.", bg: "#dbeafe" },
+                    { room: "🌿 Garden", tap: "🚰", description: "A garden hose is wasting water while plants wait.", bg: "#dcfce7" },
+                    { room: "🧺 Laundry Room", tap: "🚰", description: "The laundry tap is open and water is spilling everywhere.", bg: "#fce7f3" },
+                    { room: "🏫 School Washroom", tap: "🚿", description: "A school tap is running in the washroom hallway.", bg: "#e0e7ff" }
+                ]
+            },
 
-    <div class="bin dry" ondrop="drop(event, 'dry')" ondragover="allowDrop(event)">
-        Dry Waste
-    </div>
+            // ── MODULE 2: Eco-Ninja - SORTING GAME ──
+            "eco_ninja_the_recycling_shinobi": {
+                type: "sort",
+                theme: "ninja",
+                instruction: "🥷 In anime-style training, sort each waste item into the correct bin before the enemy smoke reaches your dojo.",
+                items: [
+                    { name: "🍌 Banana Peel", bin: "wet" },
+                    { name: "📰 Newspaper", bin: "dry" },
+                    { name: "🍶 Plastic Bottle", bin: "recycle" },
+                    { name: "🥬 Veggie Scraps", bin: "wet" },
+                    { name: "📦 Cardboard Box", bin: "dry" },
+                    { name: "🥫 Tin Can", bin: "recycle" }
+                ],
+                bins: [
+                    { id: "wet", emoji: "🟢", label: "Wet Waste" },
+                    { id: "dry", emoji: "🔵", label: "Dry Waste" },
+                    { id: "recycle", emoji: "🟠", label: "Recycle" }
+                ]
+            },
 
-    <div class="bin recycle" ondrop="drop(event, 'recycle')" ondragover="allowDrop(event)">
-        Recycle
-    </div>
+            // ── MODULE 3: Sun Power Catchers - UPLOAD ACTIVITY ──
+            "sun_power_catchers": {
+                type: "upload",
+                theme: "sun",
+                icon: "☀️",
+                title: "Build a Sun Catcher!",
+                description: "Create a real sun catcher using simple materials at home. Hang it near a window and photograph it to show how it captures sunlight.",
+                steps: [
+                    "Gather materials: paper plate, colored tissue paper, string, scissors",
+                    "Cut out the center of the paper plate to make a frame",
+                    "Stick pieces of colored tissue paper over the hole",
+                    "Poke a hole at the top and thread string through it",
+                    "Hang your sun catcher near a sunny window and take a photo"
+                ]
+            },
 
-</div>
+            // ── MODULE 4: Animal Habitats - MATCH GAME ──
+            "animal_habitats_explorer": {
+                type: "match",
+                theme: "forest",
+                instruction: "🦁 Real nature rescue: match each animal to the habitat where it belongs.",
+                pairs: [
+                    { left: "🐠 Clownfish", right: "🌊 Coral Reef" },
+                    { left: "🐪 Camel", right: "🏜️ Desert" },
+                    { left: "🐧 Penguin", right: "❄️ Antarctic" },
+                    { left: "🐒 Monkey", right: "🌴 Rainforest" },
+                    { left: "🦅 Eagle", right: "🏔️ Mountains" }
+                ]
+            },
 
-<p id="msg"></p>
+            // ── MODULE 5: Earth's Warm Blanket - CHOICE GAME ──
+            "earths_warm_blanket": {
+                type: "choice",
+                theme: "climate",
+                instruction: "🌍 Choose the most realistic eco action in each scene to cool down the Earth.",
+                scenarios: [
+                    { icon: "🏠", title: "At Home", q: "How will you keep your room cool?", options: ["Run the AC all day", "Use a fan and open windows", "Buy a second AC"], correct: 1 },
+                    { icon: "🚗", title: "Going to School", q: "How will you travel to school?", options: ["Ask dad to drive alone", "Walk, cycle or take the school bus", "Take a taxi every day"], correct: 1 },
+                    { icon: "💡", title: "Lights", q: "You're leaving your room. What do you do?", options: ["Leave lights on", "Switch off lights and fan", "Add more lights"], correct: 1 },
+                    { icon: "🛒", title: "Shopping", q: "What bag do you carry to the store?", options: ["Get a new plastic bag", "Carry a reusable cloth bag", "Ask for double bags"], correct: 1 },
+                    { icon: "🌳", title: "Weekend Plan", q: "What's a green weekend activity?", options: ["Play video games all day", "Plant a sapling in your garden", "Go for a long drive"], correct: 1 }
+                ]
+            },
 
-<script>
+            // ── MODULE 6: Grow Your Potted Plant - UPLOAD ACTIVITY ──
+            "grow_your_potted_plant": {
+                type: "upload",
+                theme: "plant",
+                icon: "🌱",
+                title: "Plant a Real Sapling!",
+                description: "Get your hands dirty in a real-world planting task. Plant a seed or sapling and upload a photo of your work to complete the module.",
+                steps: [
+                    "Get a small pot and fill it with soil (or use a garden spot)",
+                    "Dig a small hole in the soil",
+                    "Place a seed or sapling in the hole carefully",
+                    "Cover it gently and pat it down",
+                    "Water it well and place it where it gets sunlight",
+                    "Take a clear photo of your planted seed or sapling"
+                ]
+            },
 
-let score = 0;
-let total = 3;
+            // ── MODULE 7: Ocean Friends - CLICK GAME ──
+            "ocean_friends_and_plastic": {
+                type: "click",
+                theme: "ocean",
+                instruction: "🌊 Clean the ocean rescue zone by tapping each plastic item before the sea creatures are harmed.",
+                items: [
+                    { emoji: "🛍️", label: "Plastic Bag" },
+                    { emoji: "🥤", label: "Plastic Cup" },
+                    { emoji: "🧴", label: "Shampoo Bottle" },
+                    { emoji: "🥡", label: "Styrofoam Box" },
+                    { emoji: "🪥", label: "Plastic Straw" }
+                ],
+                fixEmoji: "🐬",
+                fixLabel: "Saved! 🐬"
+            },
 
-// ✅ FIXED DRAG LOGIC
-let items = document.querySelectorAll('.item');
+            // ── MODULE 8: Mecha-Earth Defenders - VR MECHA SIMULATOR ──
+            "mecha_earth_defenders": {
+                type: "mecha_vr",
+                theme: "mecha",
+                instruction: "🤖 Pilot your Mech! Move your mouse to look around the polluted city. Click to fire Purifier Lasers at the Smog Monsters before they hide the sun!"
+            },
 
-items.forEach(item => {
-    item.addEventListener("dragstart", function(e) {
-        e.dataTransfer.setData("text", item.id); // 🔥 FIX
-    });
-});
+            // ── MODULE 9: Food From Our Farms - UPLOAD ACTIVITY ──
+            "the_food_from_our_farms": {
+                type: "upload",
+                theme: "farm",
+                icon: "🧑‍🌾",
+                title: "Plant Vegetable Seeds!",
+                description: "Start a real kitchen garden. Plant vegetable seeds and upload a photo to share your eco farming work.",
+                steps: [
+                    "Choose a vegetable seed (tomato, coriander, chilli, or any you like)",
+                    "Fill a pot or garden patch with good soil",
+                    "Poke small holes in the soil",
+                    "Place 2-3 seeds in each hole and cover gently",
+                    "Water lightly and place in sunlight",
+                    "Take a photo of your planted seeds for upload"
+                ]
+            },
 
-function allowDrop(e) {
-    e.preventDefault();
-}
+            // ── MODULE 10: My Tiny Footprint - CHOICE GAME ──
+            "my_tiny_footprint_game": {
+                type: "choice",
+                theme: "footprint",
+                instruction: "👣 Choose the smallest footprint option in each realistic daily life scenario.",
+                scenarios: [
+                    { icon: "🍔", title: "Lunch Time", q: "What's the greener lunch choice?", options: ["Burger with imported beef", "A veggie wrap with local ingredients", "Fast food delivered by car"], correct: 1 },
+                    { icon: "👕", title: "New Clothes", q: "How should you get new clothes?", options: ["Buy fast fashion weekly", "Swap with friends or buy second-hand", "Order from another country"], correct: 1 },
+                    { icon: "🏠", title: "Energy at Home", q: "How to save energy?", options: ["Leave appliances on standby", "Unplug devices when not in use", "Run heater with windows open"], correct: 1 },
+                    { icon: "📱", title: "Old Phone", q: "Your phone is old. What do you do?", options: ["Throw it in the trash", "Recycle at an e-waste center", "Hoard it in a drawer"], correct: 1 },
+                    { icon: "✈️", title: "Vacation", q: "Which vacation has a smaller footprint?", options: ["Fly to another country", "Explore a local nature park", "Take a cruise ship"], correct: 1 }
+                ]
+            }
+        };
 
-function drop(e, bin) {
-    e.preventDefault();
+        // ============================================================
+        // GAME ENGINES
+        // ============================================================
 
-    let item = e.dataTransfer.getData("text");
+        function renderGame() {
+            var game = GAMES[moduleId] || GAMES[moduleTitle];
+            if (!game) { document.getElementById("gameArea").innerHTML = "<p>Activity not found</p>"; return; }
 
-    let correct = {
-        banana: "wet",
-        paper: "dry",
-        bottle: "recycle"
-    };
+            applyTheme(game.theme);
+            document.getElementById("gameTitle").innerText = (game.icon ? game.icon + " " : "🎮 ") + "" + (game.title || "Activity");
+            document.getElementById("gameSubtitle").innerText = getThemeSubtitle(game.theme);
 
-    if (correct[item] === bin) {
-        score++;
-        document.getElementById(item).style.opacity = "0.3";
-        document.getElementById(item).draggable = false;
-        document.getElementById("msg").innerText = "Correct! 👍";
-    } else {
-        document.getElementById("msg").innerText = "Wrong bin ❌";
-    }
+            if (game.type === "upload") {
+                document.getElementById("scoreBar").style.display = "none";
+                renderUploadActivity(game);
+            }
+            else {
+                document.getElementById("scoreBar").style.display = "flex";
+                if (game.type === "tap_game") renderTapGame(game);
+                else if (game.type === "click") renderClickGame(game);
+                else if (game.type === "sort") renderSortGame(game);
+                else if (game.type === "match") renderMatchGame(game);
+                else if (game.type === "choice") renderChoiceGame(game);
+                else if (game.type === "mecha_vr") renderMechaVRGame(game);
+            }
+        }
 
-    checkCompletion();
-}
+        function applyTheme(theme) {
+            var area = document.getElementById("gameArea");
+            area.className = "game-area" + (theme ? " " + theme + "-stage" : "");
+        }
 
-function checkCompletion() {
-    let completed = document.querySelectorAll('.item[draggable="false"]');
+        function getThemeSubtitle(theme) {
+            var subtitles = {
+                tap: "React quickly to stop water waste in realistic rooms.",
+                ninja: "Train like an anime ninja and sort waste with speed.",
+                sun: "Build a real sunlight catcher and upload your proof.",
+                forest: "Save wildlife by matching animals to their habitats.",
+                climate: "Make real-world eco choices that help cool the planet.",
+                plant: "Complete a real planting action and show your work.",
+                ocean: "Rescue the ocean in a realistic cleanup mission.",
+                mecha: "Pilot the mech and clear smog in a dramatic city battle.",
+                farm: "Grow your own food and upload your farming proof.",
+                footprint: "Choose low-footprint actions from everyday life."
+            };
+            return subtitles[theme] || "Complete the activity to earn marks!";
+        }
 
-    if (completed.length === total) {
-        showResult();
-    }
-}
+        // ─── TAP GAME (Water Detectives) ──────────────────
+        function renderTapGame(game) {
+            var area = document.getElementById("gameArea");
+            var total = game.scenes.length;
+            var currentScene = 0;
 
-function showResult() {
+            function showScene() {
+                var s = game.scenes[currentScene];
+                var timeLeft = 100; // percentage (represents water level)
+                var tapClosed = false;
+                var earnedPoints = 0;
 
-    let message = "";
+                area.innerHTML =
+                    '<div class="scene-banner">Water Conservation Challenge</div>' +
+                    '<div class="game-instructions"><p>Scene ' + (currentScene + 1) + '/' + total + ': ' + s.room + ' — ' + s.description + '</p></div>' +
+                    '<div class="tap-scene" id="tapScene">' +
+                    '<div class="tap-room-label">' + s.room + '</div>' +
+                    '<div class="tap-timer" id="tapTimer">💧 Water: 100%</div>' +
+                    '<div class="tap-waste-counter" id="wasteCounter">Scene ' + (currentScene + 1) + ' of ' + total + '</div>' +
+                    '<div class="tap-girl" id="tapGirl">🧍‍♀️</div>' +
+                    '<div class="tap-fixture" id="tapFixture">' +
+                    '<div class="tap-emoji" id="tapEmoji">' + s.tap + '</div>' +
+                    '<div class="water-stream" id="waterStream"></div>' +
+                    '</div>' +
+                    '<div class="water-puddle" id="waterPuddle"></div>' +
+                    '<div class="tap-msg" id="tapMsg"></div>' +
+                    '</div>';
 
-    if (score === total) message = "🌟 Excellent!";
-    else if (score >= 2) message = "👍 Good job!";
-    else message = "😅 Try again!";
+                var timerEl = document.getElementById("tapTimer");
+                var girlEl = document.getElementById("tapGirl");
+                var streamEl = document.getElementById("waterStream");
+                var puddleEl = document.getElementById("waterPuddle");
+                var msgEl = document.getElementById("tapMsg");
+                var tapEl = document.getElementById("tapEmoji");
 
-    document.body.innerHTML = `
-        <div style="text-align:center; margin-top:100px; color:white;">
-            <h1>🎉 Level Complete!</h1>
-            <h2>Your Score: ${score}/${total}</h2>
-            <h3>${message}</h3>
+                // Water drains over time
+                var drainInterval = setInterval(function () {
+                    if (tapClosed) return;
+                    timeLeft -= 2;
+                    timerEl.innerText = "💧 Water: " + Math.max(0, timeLeft) + "%";
+                    if (timeLeft <= 30) timerEl.style.color = "#ef4444";
+                    if (timeLeft <= 0) {
+                        clearInterval(drainInterval);
+                        closeTap(0);
+                    }
+                }, 200);
 
-            <button onclick="nextLevel()" style="
-                padding:12px;
-                margin-top:20px;
-                background:#22c55e;
-                border:none;
-                color:white;
-                border-radius:8px;
-                cursor:pointer;
-                font-size:16px;
-            ">
-                Next Level 🔓
-            </button>
-        </div>
-    `;
-}
+                function closeTap(pts) {
+                    if (tapClosed) return;
+                    tapClosed = true;
+                    clearInterval(drainInterval);
 
-function nextLevel() {
-    alert("Next Level Coming Soon 🚀");
-}
+                    // Calculate points based on remaining water
+                    earnedPoints = pts !== undefined ? pts : Math.round((timeLeft / 100) * 10);
+                    score += earnedPoints;
+                    document.getElementById("scoreDisplay").innerText = score;
 
-</script>
+                    // Animate girl walking to tap
+                    girlEl.classList.add("walking");
+                    girlEl.style.left = "55%";
 
+                    setTimeout(function () {
+                        girlEl.classList.remove("walking");
+                        streamEl.classList.add("closed");
+                        puddleEl.classList.add("closed");
+                        tapEl.innerText = "✅";
+
+                        if (earnedPoints > 0) {
+                            msgEl.innerText = "Tap closed! +" + earnedPoints + " marks 💧";
+                            msgEl.style.color = "#22c55e";
+                        } else {
+                            msgEl.innerText = "Too late! All water wasted! 0 marks 😢";
+                            msgEl.style.color = "#ef4444";
+                        }
+                        msgEl.style.display = "block";
+
+                        setTimeout(function () {
+                            currentScene++;
+                            if (currentScene < total) showScene();
+                            else showResults();
+                        }, 2000);
+                    }, 1000);
+                }
+
+                // Click tap to close it
+                tapEl.onclick = function () { closeTap(); };
+                // Also allow clicking the whole scene
+                document.getElementById("tapScene").onclick = function (e) {
+                    if (e.target === tapEl || e.target.id === "tapEmoji") return; // already handled
+                };
+            }
+
+            showScene();
+        }
+
+        // ─── UPLOAD ACTIVITY ──────────────────────────────
+        function renderUploadActivity(game) {
+            var area = document.getElementById("gameArea");
+            var stepsHTML = "";
+            game.steps.forEach(function (s, i) {
+                stepsHTML += "<li>" + s + "</li>";
+            });
+
+            area.innerHTML =
+                '<div class="upload-activity">' +
+                '<div class="description-card">' +
+                '<div class="activity-icon">' + game.icon + '</div>' +
+                '<h3>' + game.title + '</h3>' +
+                '<p class="activity-desc">' + game.description + '</p>' +
+                '</div>' +
+                '<div class="activity-steps">' +
+                '<h4>📋 Steps to Follow</h4>' +
+                '<ol>' + stepsHTML + '</ol>' +
+                '</div>' +
+                '<div class="upload-box">' +
+                '<p>📸 Upload Your Photo Proof</p>' +
+                '<form action="/upload_activity/' + moduleId + '" method="POST" enctype="multipart/form-data">' +
+                '<input type="file" name="file" accept="image/*" required><br>' +
+                '<button type="submit" class="upload-btn">Upload & Submit 📤</button>' +
+                '</form>' +
+                '</div>' +
+                '<button class="skip-btn" onclick="skipToHome()">I\'ll upload later →</button>' +
+                '</div>';
+        }
+
+        function skipToHome() {
+            window.location.href = "/dashboard";
+        }
+
+        // ─── CLICK GAME ──────────────────────────────────
+        function renderClickGame(game) {
+            var area = document.getElementById("gameArea");
+            var total = game.items.length;
+            var fixed = 0;
+
+            area.innerHTML = '<div class="scene-banner">' + (game.theme === 'mecha' ? 'Mecha Combat Deck' : game.theme === 'ocean' ? 'Ocean Rescue Zone' : 'Mission Area') + '</div>' +
+                '<div class="game-instructions"><p>' + game.instruction + '</p></div>' +
+                '<div class="click-scene" id="clickScene"></div><p id="gameFeedback"></p>';
+
+            var scene = document.getElementById("clickScene");
+            game.items.forEach(function (item, idx) {
+                var div = document.createElement("div");
+                div.className = "click-item";
+                div.innerHTML = '<span style="font-size:3rem">' + item.emoji + '</span><span class="label">' + item.label + '</span>';
+                div.onclick = function () {
+                    if (div.classList.contains("fixed")) return;
+                    div.classList.add("fixed");
+                    div.innerHTML = '<span style="font-size:3rem">' + (game.fixEmoji || "✅") + '</span><span class="label">' + (game.fixLabel || "Fixed!") + '</span>';
+                    fixed++;
+                    score = Math.round((fixed / total) * 50);
+                    document.getElementById("scoreDisplay").innerText = score;
+                    document.getElementById("gameFeedback").innerHTML = '<span style="color:#22c55e">Great! ' + fixed + '/' + total + ' done!</span>';
+                    if (fixed === total) setTimeout(function () { showResults(); }, 800);
+                };
+                scene.appendChild(div);
+            });
+        }
+
+        // ─── SORTING GAME ──────────────────────────────────
+        function renderSortGame(game) {
+            var area = document.getElementById("gameArea");
+            var total = game.items.length;
+            var sorted = 0;
+
+            area.innerHTML = '<div class="scene-banner">Eco-Ninja Training</div>' +
+                '<div class="game-instructions"><p>' + game.instruction + '</p></div>' +
+                '<div class="sort-items" id="sortItems"></div>' +
+                '<div class="sort-bins" id="sortBins"></div><p id="gameFeedback"></p>';
+
+            var itemsDiv = document.getElementById("sortItems");
+            game.items.forEach(function (item, idx) {
+                var el = document.createElement("div");
+                el.className = "sort-item"; el.draggable = true; el.id = "si_" + idx;
+                el.innerText = item.name; el.setAttribute("data-bin", item.bin);
+                el.addEventListener("dragstart", function (e) { e.dataTransfer.setData("text/plain", idx.toString()); });
+                itemsDiv.appendChild(el);
+            });
+
+            var binsDiv = document.getElementById("sortBins");
+            game.bins.forEach(function (bin) {
+                var el = document.createElement("div");
+                el.className = "sort-bin"; el.id = "bin_" + bin.id;
+                el.innerHTML = '<h4>' + bin.emoji + '</h4><p>' + bin.label + '</p><div class="dropped-items"></div>';
+                el.addEventListener("dragover", function (e) { e.preventDefault(); el.classList.add("drag-over"); });
+                el.addEventListener("dragleave", function () { el.classList.remove("drag-over"); });
+                el.addEventListener("drop", function (e) {
+                    e.preventDefault(); el.classList.remove("drag-over");
+                    var itemIdx = parseInt(e.dataTransfer.getData("text/plain"));
+                    var itemEl = document.getElementById("si_" + itemIdx);
+                    var itemData = game.items[itemIdx];
+                    if (itemEl.classList.contains("placed")) return;
+                    if (itemData.bin === bin.id) {
+                        itemEl.classList.add("placed");
+                        el.querySelector(".dropped-items").innerHTML += '<div style="margin-top:0.3rem">✅ ' + itemData.name + '</div>';
+                        sorted++; score = Math.round((sorted / total) * 50);
+                        document.getElementById("scoreDisplay").innerText = score;
+                        document.getElementById("gameFeedback").innerHTML = '<span style="color:#22c55e">Correct! ' + sorted + '/' + total + '</span>';
+                        if (sorted === total) setTimeout(function () { showResults(); }, 800);
+                    } else {
+                        document.getElementById("gameFeedback").innerHTML = '<span style="color:#ef4444">❌ Wrong bin! Try again.</span>';
+                    }
+                });
+                binsDiv.appendChild(el);
+            });
+        }
+
+        // ─── MATCH GAME ──────────────────────────────────
+        function renderMatchGame(game) {
+            var area = document.getElementById("gameArea");
+            var total = game.pairs.length; var matched = 0; var selectedLeft = null;
+            var rightItems = game.pairs.map(function (p, i) { return { text: p.right, idx: i }; });
+            rightItems.sort(function () { return Math.random() - 0.5; });
+
+            area.innerHTML = '<div class="scene-banner">Wildlife Habitat Rescue</div>' +
+                '<div class="game-instructions"><p>' + game.instruction + '</p></div>' +
+                '<div class="match-container"><div class="match-col" id="leftCol"></div>' +
+                '<div style="display:flex;align-items:center;font-size:2rem;color:#94a3b8">↔</div>' +
+                '<div class="match-col" id="rightCol"></div></div><p id="gameFeedback"></p>';
+
+            var leftCol = document.getElementById("leftCol");
+            game.pairs.forEach(function (pair, idx) {
+                var el = document.createElement("div"); el.className = "match-item"; el.id = "ml_" + idx;
+                el.innerText = pair.left;
+                el.onclick = function () {
+                    if (el.classList.contains("matched")) return;
+                    document.querySelectorAll("#leftCol .match-item").forEach(function (m) { m.classList.remove("selected"); });
+                    el.classList.add("selected"); selectedLeft = idx;
+                };
+                leftCol.appendChild(el);
+            });
+
+            var rightCol = document.getElementById("rightCol");
+            rightItems.forEach(function (ri) {
+                var el = document.createElement("div"); el.className = "match-item"; el.id = "mr_" + ri.idx;
+                el.innerText = ri.text;
+                el.onclick = function () {
+                    if (el.classList.contains("matched") || selectedLeft === null) return;
+                    if (selectedLeft === ri.idx) {
+                        el.classList.add("matched");
+                        document.getElementById("ml_" + selectedLeft).classList.remove("selected");
+                        document.getElementById("ml_" + selectedLeft).classList.add("matched");
+                        matched++; score = Math.round((matched / total) * 50);
+                        document.getElementById("scoreDisplay").innerText = score;
+                        document.getElementById("gameFeedback").innerHTML = '<span style="color:#22c55e">✅ Match! ' + matched + '/' + total + '</span>';
+                        selectedLeft = null;
+                        if (matched === total) setTimeout(function () { showResults(); }, 800);
+                    } else {
+                        el.classList.add("wrong");
+                        document.getElementById("gameFeedback").innerHTML = '<span style="color:#ef4444">❌ Not a match!</span>';
+                        setTimeout(function () { el.classList.remove("wrong"); }, 600);
+                    }
+                };
+                rightCol.appendChild(el);
+            });
+        }
+
+        // ─── CHOICE GAME ──────────────────────────────────
+        function renderChoiceGame(game) {
+            var area = document.getElementById("gameArea");
+            var total = game.scenarios.length; var currentQ = 0;
+
+            function showScenario() {
+                var s = game.scenarios[currentQ];
+                area.innerHTML = '<div class="choice-card">' +
+                    '<div class="choice-scenario">' +
+                    '<div class="scenario-icon">' + s.icon + '</div>' +
+                    '<h3>Scenario ' + (currentQ + 1) + ': ' + s.title + '</h3>' +
+                    '<p>' + s.q + '</p></div>' +
+                    '<div class="choice-options">';
+                var html = area.innerHTML;
+                s.options.forEach(function (opt, idx) {
+                    html += '<button class="choice-btn" onclick="handleChoice(' + idx + ', ' + s.correct + ')">' + opt + '</button>';
+                });
+                html += '</div></div><p id="gameFeedback"></p>';
+                area.innerHTML = html;
+            }
+
+            window.handleChoice = function (chosen, correct) {
+                var btns = document.querySelectorAll(".choice-btn");
+                btns.forEach(function (btn, idx) {
+                    btn.disabled = true;
+                    if (idx === correct) btn.classList.add("correct-choice");
+                    if (idx === chosen && chosen !== correct) btn.classList.add("wrong-choice");
+                });
+                if (chosen === correct) {
+                    score += 10; document.getElementById("scoreDisplay").innerText = score;
+                    document.getElementById("gameFeedback").innerHTML = '<span style="color:#22c55e">✅ Great choice! +10 marks</span>';
+                } else {
+                    document.getElementById("gameFeedback").innerHTML = '<span style="color:#ef4444">❌ Not the best choice!</span>';
+                }
+                setTimeout(function () {
+                    currentQ++;
+                    if (currentQ < total) showScenario(); else showResults();
+                }, 1500);
+            };
+            showScenario();
+        }
+
+        // ─── MECHA VR GAME ────────────────────────────────
+        function renderMechaVRGame(game) {
+            var area = document.getElementById("gameArea");
+            area.innerHTML = '<div class="scene-banner">Mecha Cockpit Active</div>' +
+                '<div class="game-instructions"><p>' + game.instruction + '</p></div>' +
+                '<div class="mecha-vr-container" id="vrContainer">' +
+                    '<div class="mecha-world" id="vrWorld"></div>' +
+                    '<div class="hud-overlay"></div>' +
+                    '<div class="reticle"></div>' +
+                '</div><p id="gameFeedback" style="min-height: 30px; margin-top:1rem;"></p>';
+
+            var container = document.getElementById("vrContainer");
+            var world = document.getElementById("vrWorld");
+            var feedback = document.getElementById("gameFeedback");
+            
+            var totalMonsters = 10;
+            var destroyed = 0;
+
+            for(let i=0; i<totalMonsters; i++) {
+                let m = document.createElement("div");
+                m.className = "smog-monster";
+                m.style.left = (15 + Math.random() * 70) + "%";
+                m.style.top = (10 + Math.random() * 70) + "%"; 
+                m.style.animationDelay = (Math.random() * 2) + "s";
+                
+                m.onclick = function(e) {
+                    if (m.classList.contains("destroyed")) return;
+                    e.stopPropagation(); 
+                    shoot(e.clientX, e.clientY);
+                    
+                    m.classList.add("destroyed");
+                    destroyed++;
+                    score = Math.round((destroyed / totalMonsters) * 50);
+                    document.getElementById("scoreDisplay").innerText = score;
+                    feedback.innerHTML = '<span style="color:#22c55e">Target Destroyed! ' + destroyed + '/' + totalMonsters + '</span>';
+                    
+                    if (destroyed === totalMonsters) {
+                        feedback.innerHTML = '<span style="color:#38bdf8">City Secured! Good job Pilot.</span>';
+                        setTimeout(() => showResults(), 1200);
+                    }
+                };
+                
+                world.appendChild(m);
+            }
+
+            container.addEventListener('mousemove', function(e) {
+                var rect = container.getBoundingClientRect();
+                var cx = rect.left + rect.width / 2;
+                var cy = rect.top + rect.height / 2;
+                
+                var dx = (e.clientX - cx) / (rect.width / 2); 
+                var dy = (e.clientY - cy) / (rect.height / 2); 
+                
+                var shiftX = -dx * 12; 
+                var shiftY = -dy * 12;
+                
+                world.style.transform = `translate(${shiftX}%, ${shiftY}%)`;
+            });
+
+            container.onclick = function(e) {
+                shoot(e.clientX, e.clientY);
+            };
+
+            function shoot(x, y) {
+                var rect = container.getBoundingClientRect();
+                var startX = rect.left + rect.width / 2;
+                var startY = rect.bottom;
+                
+                var dx = x - startX;
+                var dy = y - startY;
+                var length = Math.sqrt(dx*dx + dy*dy);
+                var angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+                var laser = document.createElement("div");
+                laser.className = "laser-beam";
+                laser.style.height = length + "px";
+                laser.style.left = startX - rect.left + "px";
+                laser.style.top = startY - rect.top - length + "px";
+                laser.style.transform = `rotate(${angle + 90}deg)`;
+                
+                container.appendChild(laser);
+                
+                // Add a sound effect for the laser visually and a flash
+                var hud = document.querySelector(".hud-overlay");
+                hud.style.boxShadow = "inset 0 0 100px rgba(56, 189, 248, 0.8)";
+                setTimeout(() => hud.style.boxShadow = "inset 0 0 80px rgba(56, 189, 248, 0.4)", 80);
+
+                setTimeout(() => {
+                    laser.style.opacity = "0";
+                    setTimeout(() => laser.remove(), 100);
+                }, 50);
+            }
+        }
+
+        // ============================================================
+        // RESULTS & SUBMISSION
+        // ============================================================
+        function showResults() {
+            var area = document.getElementById("gameArea");
+            var gradeMsg = "";
+            if (score === 50) gradeMsg = "🌟 Perfect! You're an Eco Champion!";
+            else if (score >= 40) gradeMsg = "🎉 Great job! Almost perfect!";
+            else if (score >= 30) gradeMsg = "👍 Good effort! Keep it up!";
+            else if (score >= 20) gradeMsg = "📚 Nice try! You can do better!";
+            else gradeMsg = "💪 Don't give up! Try again!";
+
+            area.innerHTML = '<div class="results-box">' +
+                '<h1>🎮 Activity Complete!</h1>' +
+                '<div class="final-score">' + score + '/50</div>' +
+                '<p class="grade-msg">' + gradeMsg + '</p>' +
+                '<button class="next-btn" onclick="submitGame()">Back to Dashboard ➡️</button></div>';
+        }
+
+        function submitGame() {
+            fetch("/submit_game/" + moduleId, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ score: score })
+            }).then(function (resp) {
+                if (resp.redirected) window.location.href = resp.url;
+                else window.location.href = "/dashboard";
+            }).catch(function () { window.location.href = "/dashboard"; });
+        }
+
+        // ── START ──
+        renderGame();
+    </script>
 </body>
+
 </html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>3D Ocean Runner - {{ module.title }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Inter', sans-serif; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top:0; left:0; z-index: 1;}
+        
+        #ui-layer { position: absolute; top:0; left:0; width:100%; height:100%; z-index: 2; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; box-sizing: border-box; }
+        .hud { display: flex; justify-content: space-between; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.5); font-size: 1.2rem; font-weight: bold; width: 100%; }
+        
+        .score-box { background: rgba(0,0,0,0.5); padding: 10px 20px; border-radius: 10px; border: 2px solid #38bdf8; }
+        
+        #game-over { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); padding: 40px; border-radius: 20px; text-align: center; border: 2px solid #38bdf8; color: white; pointer-events: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 20; }
+        #game-over h1 { margin-top:0; color: #ef4444; font-size: 2.5rem; }
+        #game-over p { font-size: 1.2rem; margin-bottom: 20px; }
+        .btn { padding: 12px 30px; font-size: 1.2rem; background: linear-gradient(135deg, #38bdf8, #0284c7); border: none; color: white; border-radius: 10px; cursor: pointer; font-weight: bold; transition: all 0.2s;}
+        .btn:hover { transform: scale(1.05); }
+
+        #start-screen { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); padding: 40px; border-radius: 20px; text-align: center; border: 2px solid #38bdf8; color: white; pointer-events: auto; z-index: 10; width: 400px; }
+        #start-screen h1 { color: #38bdf8; margin-top:0; }
+        .instructions { font-size: 1rem; color: #cbd5e1; margin-bottom: 25px; line-height: 1.5; text-align:left; }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="ui-layer">
+        <div class="hud">
+            <div class="score-box">Score: <span id="scoreVal">0</span></div>
+            <div class="score-box" style="border-color:#22c55e;">Health: <span id="healthVal">100</span>%</div>
+        </div>
+    </div>
+
+    <div id="start-screen">
+        <h1>Ocean Rescue!</h1>
+        <div class="instructions">
+            🚢 <b>Pilot the Submarine!</b><br>
+            • Use <b>Left/Right Arrows</b> or <b>A/D</b> to dodge.<br>
+            • Collect glowing Blue <b>Oxygen Bubbles</b> for points!<br>
+            • Avoid the Grey <b>Toxic Plastic Barrels</b>!<br>
+            Ready to explore?
+        </div>
+        <button class="btn" id="start-btn">Start Game</button>
+    </div>
+
+    <div id="game-over">
+        <h1>Game Over!</h1>
+        <p>You collected <span id="finalScore" style="color:#22c55e; font-weight:bold; font-size:1.5rem;">0</span> points worth of bubbles.</p>
+        <button class="btn" id="submit-btn" onclick="submitScore()">Submit Score & Return</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        const moduleId = {{ module.id }};
+        let isPlaying = false;
+        let score = 0;
+        let health = 100;
+        let speed = 0.5;
+
+        // ThreeJS Setup
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x001133); // Deep ocean blue
+        scene.fog = new THREE.Fog(0x001133, 10, 100);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 4, 10);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0x38bdf8, 0.8);
+        dirLight.position.set(5, 10, 5);
+        scene.add(dirLight);
+
+        // Player (Submarine)
+        const playerGeom = new THREE.CylinderGeometry(1, 1, 3, 16);
+        playerGeom.rotateX(Math.PI / 2);
+        const playerMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 }); // Yellow sub
+        const player = new THREE.Mesh(playerGeom, playerMat);
+        player.position.set(0, 1, 0);
+        scene.add(player);
+
+        // Movement Logic
+        const lanes = [-4, 0, 4];
+        let currentLane = 1;
+        let targetX = 0;
+
+        window.addEventListener('keydown', (e) => {
+            if (!isPlaying) return;
+            if (e.key === 'ArrowLeft' || e.key === 'a') {
+                if (currentLane > 0) currentLane--;
+            } else if (e.key === 'ArrowRight' || e.key === 'd') {
+                if (currentLane < 2) currentLane++;
+            }
+            targetX = lanes[currentLane];
+        });
+
+        // Obstacles & Bubbles
+        const objects = [];
+        const bubbleGeo = new THREE.SphereGeometry(0.8, 16, 16);
+        const bubbleMat = new THREE.MeshPhongMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.8, shininess: 100 });
+        
+        const trashGeo = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+        const trashMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+
+        function spawnObject() {
+            if (!isPlaying) return;
+            const isBubble = Math.random() > 0.6; // 40% bubbles, 60% trash
+            const mesh = new THREE.Mesh(isBubble ? bubbleGeo : trashGeo, isBubble ? bubbleMat : trashMat);
+            
+            const lane = Math.floor(Math.random() * 3);
+            mesh.position.set(lanes[lane], 1, -100);
+            
+            mesh.userData = { isBubble: isBubble, active: true };
+            scene.add(mesh);
+            objects.push(mesh);
+        }
+
+        // Spawn loop
+        setInterval(spawnObject, 800);
+
+        // Ground/Environment Grid
+        const gridHelper = new THREE.GridHelper(200, 50, 0x0284c7, 0x0284c7);
+        gridHelper.position.y = -1;
+        scene.add(gridHelper);
+
+        // Animation Loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isPlaying) {
+                // Smooth player movement
+                player.position.x += (targetX - player.position.x) * 0.15;
+                
+                // Move camera slightly based on player movement
+                camera.position.x = player.position.x * 0.3;
+                camera.lookAt(player.position.x * 0.2, 0, -20);
+                
+                // Add bobbing effect to submarine
+                player.position.y = 1 + Math.sin(Date.now() * 0.005) * 0.2;
+
+                // Move grid
+                gridHelper.position.z += speed;
+                if (gridHelper.position.z > 4) gridHelper.position.z = 0;
+
+                // Move objects
+                speed += 0.0001; // Slowly increase difficulty
+
+                for (let i = objects.length - 1; i >= 0; i--) {
+                    let obj = objects[i];
+                    if (!obj.userData.active) continue;
+                    
+                    obj.position.z += speed;
+
+                    // Spin effects
+                    if (obj.userData.isBubble) obj.rotation.y += 0.05;
+                    else { obj.rotation.x += 0.02; obj.rotation.z += 0.02; }
+
+                    // Collision Detection
+                    const distZ = Math.abs(obj.position.z - player.position.z);
+                    const distX = Math.abs(obj.position.x - player.position.x);
+
+                    if (distZ < 2 && distX < 1.5) {
+                        obj.userData.active = false;
+                        scene.remove(obj);
+                        
+                        if (obj.userData.isBubble) {
+                            score += 5;
+                            document.getElementById('scoreVal').innerText = score;
+                            // Flash blue
+                            scene.background.setHex(0x0284c7);
+                            setTimeout(()=>scene.background.setHex(0x001133), 100);
+                        } else {
+                            health -= 25;
+                            document.getElementById('healthVal').innerText = health;
+                            // Flash red
+                            scene.background.setHex(0x7f1d1d);
+                            setTimeout(()=>scene.background.setHex(0x001133), 100);
+                            
+                            if (health <= 0) gameOver();
+                        }
+                    }
+
+                    // Remove if passed
+                    if (obj.position.z > 15) {
+                        scene.remove(obj);
+                        objects.splice(i, 1);
+                    }
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            document.getElementById('finalScore').innerText = Math.min(50, score); // Max 50 points
+            document.getElementById('game-over').style.display = 'block';
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('start-screen').style.display = 'none';
+            isPlaying = true;
+        });
+
+        // Start Animation Loop immediately to show background
+        animate();
+
+        // Submit Score functionally back to server
+        window.submitScore = function() {
+            let finalS = Math.min(50, score);
+            fetch("/submit_game/" + moduleId, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ score: finalS })
+            }).then(() => {
+                window.location.href = "/dashboard";
+            }).catch(() => { window.location.href = "/dashboard"; });
+        };
+    </script>
+</body>
+</html>

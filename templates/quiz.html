@@ -1,108 +1,422 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-<title>Final Quiz</title>
+    <title>Final Quiz - {{ module.title }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<style>
-body {
-    margin: 0;
-    font-family: Arial;
-    background: linear-gradient(to right, #0f172a, #1e293b);
-    color: white;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-}
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
 
-.quiz-box {
-    background: rgba(0,0,0,0.7);
-    padding: 30px;
-    border-radius: 12px;
-    width: 350px;
-    text-align: center;
-    box-shadow: 0 0 15px rgba(0,0,0,0.5);
-}
+        .quiz-container {
+            width: 90%;
+            max-width: 500px;
+        }
 
-button {
-    display: block;
-    width: 100%;
-    padding: 10px;
-    margin: 8px 0;
-    border: none;
-    border-radius: 6px;
-    background: #22c55e;
-    color: white;
-    cursor: pointer;
-    transition: 0.3s;
-}
+        .quiz-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
 
-button:hover {
-    background: #16a34a;
-    transform: scale(1.05);
-}
-</style>
+        .quiz-header h2 {
+            font-size: 1.5rem;
+            margin: 0 0 0.3rem 0;
+            color: #38bdf8;
+        }
+
+        .quiz-header p {
+            margin: 0;
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .score-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding: 0.7rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .score-bar span {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .score-bar .score-value {
+            color: #22c55e;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #22c55e, #38bdf8);
+            border-radius: 3px;
+            transition: width 0.4s ease;
+        }
+
+        .quiz-box {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 2rem;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .quiz-box .q-number {
+            font-size: 0.8rem;
+            color: #38bdf8;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        #question {
+            font-size: 1.15rem;
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+
+        .answer-btn {
+            display: block;
+            width: 100%;
+            padding: 12px 16px;
+            margin: 10px 0;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.25s ease;
+            text-align: left;
+        }
+
+        .answer-btn:hover {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: #38bdf8;
+            transform: translateX(4px);
+        }
+
+        .answer-btn.correct {
+            background: rgba(34, 197, 94, 0.2);
+            border-color: #22c55e;
+            color: #22c55e;
+        }
+
+        .answer-btn.wrong {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        .answer-btn:disabled {
+            cursor: default;
+            transform: none;
+        }
+
+        #feedback {
+            margin-top: 1rem;
+            font-weight: 600;
+            font-size: 1rem;
+            min-height: 1.5rem;
+        }
+
+        /* Results screen */
+        .results-box {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .results-box h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .results-box .final-score {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #22c55e, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 1rem 0;
+        }
+
+        .results-box .grade-msg {
+            font-size: 1.1rem;
+            color: #94a3b8;
+            margin-bottom: 2rem;
+        }
+
+        .next-btn {
+            display: inline-block;
+            padding: 14px 40px;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            border: none;
+            color: white;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(34, 197, 94, 0.3);
+        }
+
+        .next-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4);
+        }
+    </style>
 </head>
 
 <body>
 
-<div class="quiz-box">
-    <h2>🧠 Final Quiz</h2>
-    <p id="question"></p>
+    <div class="quiz-container">
+        <div class="quiz-header">
+            <h2>🧠 {{ module.title }} - Quiz</h2>
+            <p>Answer all 5 questions · 10 marks each</p>
+        </div>
 
-    <button onclick="answer(0)" id="opt0"></button>
-    <button onclick="answer(1)" id="opt1"></button>
-    <button onclick="answer(2)" id="opt2"></button>
-</div>
+        <div class="score-bar">
+            <span>Question <strong id="qNum">1</strong>/5</span>
+            <span>Score: <span class="score-value" id="scoreDisplay">0</span>/50</span>
+        </div>
 
-<script>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
 
-let questions = [
-{
-    q: "Which is eco-friendly?",
-    options: ["Recycling", "Plastic waste", "Burning garbage"],
-    correct: 0
-},
-{
-    q: "What does Reduce mean?",
-    options: ["Use more items", "Use less waste", "Throw everything"],
-    correct: 1
-},
-{
-    q: "Which bin is for plastic?",
-    options: ["Wet bin", "Dry bin", "Food bin"],
-    correct: 1
-}
-];
+        <div class="quiz-box" id="quizBox">
+            <div class="q-number" id="qLabel">QUESTION 1 OF 5</div>
+            <p id="question"></p>
+            <div id="answersContainer"></div>
+            <p id="feedback"></p>
+        </div>
+    </div>
 
-let current = 0;
+    <script>
 
-function loadQuestion() {
-    document.getElementById("question").innerText = questions[current].q;
-    document.getElementById("opt0").innerText = questions[current].options[0];
-    document.getElementById("opt1").innerText = questions[current].options[1];
-    document.getElementById("opt2").innerText = questions[current].options[2];
-}
+        // ===== MODULE-SPECIFIC QUIZ QUESTIONS (5 per module) =====
+        var allQuizzes = {
+            // Module 1: Water Detectives
+            1: [
+                { q: "What percentage of Earth's surface is covered with water?", options: ["50%", "71%", "30%", "90%"], correct: 1 },
+                { q: "Which of these uses the MOST water at home?", options: ["Drinking", "Brushing teeth", "Taking a bath", "Washing hands"], correct: 2 },
+                { q: "What should you do when you see a leaking tap?", options: ["Ignore it", "Play with the water", "Tell an adult to fix it", "Put a bucket and forget"], correct: 2 },
+                { q: "Which is a way to SAVE water?", options: ["Leave the tap running", "Take shorter showers", "Water plants at noon", "Wash car daily"], correct: 1 },
+                { q: "Why is fresh water important for us?", options: ["It looks clean", "We need it to drink, cook and grow food", "It fills swimming pools", "It makes rivers look pretty"], correct: 1 }
+            ],
 
-function answer(choice) {
-    if (choice === questions[current].correct) {
-        alert("Correct 👍");
-    } else {
-        alert("Wrong ❌");
-    }
+            // Module 2: Eco-Ninja: The Recycling Shinobi
+            2: [
+                { q: "What does the 3R rule stand for?", options: ["Run, Rest, Repeat", "Reduce, Reuse, Recycle", "Read, Relax, Rewind", "Remove, Replace, Return"], correct: 1 },
+                { q: "Which item can be RECYCLED?", options: ["Banana peel", "Glass bottle", "Cooked food", "Wet tissue"], correct: 1 },
+                { q: "What color bin is usually for DRY waste?", options: ["Green", "Blue", "Red", "Yellow"], correct: 1 },
+                { q: "Which of these is NOT recyclable?", options: ["Newspaper", "Cardboard box", "Styrofoam cup", "Aluminium can"], correct: 2 },
+                { q: "What happens to plastic that is NOT recycled?", options: ["It disappears", "It pollutes land and oceans", "It turns into soil", "It becomes food for animals"], correct: 1 }
+            ],
 
-    current++;
+            // Module 3: Sun Power Catchers
+            3: [
+                { q: "What is solar energy?", options: ["Energy from wind", "Energy from the sun", "Energy from water", "Energy from coal"], correct: 1 },
+                { q: "Solar panels convert sunlight into what?", options: ["Water", "Electricity", "Heat only", "Food"], correct: 1 },
+                { q: "Why is solar energy called 'renewable'?", options: ["It runs out fast", "The sun won't stop shining for billions of years", "We can buy it in shops", "It comes from batteries"], correct: 1 },
+                { q: "Which device uses solar energy?", options: ["A solar calculator", "A gas stove", "A diesel truck", "A coal furnace"], correct: 0 },
+                { q: "What is one ADVANTAGE of solar energy?", options: ["It causes air pollution", "It is very noisy", "It does not produce harmful gases", "It only works at night"], correct: 2 }
+            ],
 
-    if (current < questions.length) {
+            // Module 4: Animal Habitats Explorer
+            4: [
+                { q: "What is a 'habitat'?", options: ["An animal's food", "The natural home of an animal", "A type of zoo", "An animal's name"], correct: 1 },
+                { q: "Which animal lives in a forest habitat?", options: ["Whale", "Tiger", "Penguin", "Camel"], correct: 1 },
+                { q: "What is biodiversity?", options: ["Only one type of animal", "Variety of different living things in an area", "A big zoo", "A type of forest"], correct: 1 },
+                { q: "What threatens animal habitats the MOST?", options: ["Planting trees", "Deforestation and pollution", "Rainfall", "Sunlight"], correct: 1 },
+                { q: "Why are forests important for animals?", options: ["They provide shelter, food and water", "They look beautiful", "Animals like green color", "Forests are cold"], correct: 0 }
+            ],
+
+            // Module 5: Earth's Warm Blanket
+            5: [
+                { q: "What is climate change?", options: ["Daily weather changes", "Long-term change in Earth's temperature and weather patterns", "A type of storm", "Seasonal changes only"], correct: 1 },
+                { q: "Which gas is a major cause of global warming?", options: ["Oxygen", "Nitrogen", "Carbon Dioxide (CO₂)", "Helium"], correct: 2 },
+                { q: "What is the 'greenhouse effect'?", options: ["Growing plants in a greenhouse", "Gases trap heat in Earth's atmosphere", "Painting houses green", "Making glass houses"], correct: 1 },
+                { q: "Which activity increases greenhouse gases?", options: ["Planting trees", "Riding a bicycle", "Burning fossil fuels", "Using solar panels"], correct: 2 },
+                { q: "What can YOU do to help reduce climate change?", options: ["Use more plastic", "Save electricity and plant trees", "Drive more cars", "Burn garbage"], correct: 1 }
+            ],
+
+            // Module 6: Grow Your Potted Plant
+            6: [
+                { q: "Why are trees important for the Earth?", options: ["They produce oxygen and absorb CO₂", "They block sunlight", "They make noise", "They use all the water"], correct: 0 },
+                { q: "What is deforestation?", options: ["Planting new forests", "Cutting down large areas of trees", "Watering plants", "A type of tree"], correct: 1 },
+                { q: "What do plants need to grow?", options: ["Only water", "Sunlight, water, air and soil", "Only sunlight", "Only soil"], correct: 1 },
+                { q: "How can YOU help fight deforestation?", options: ["Cut more trees", "Plant a tree or potted plant", "Use more paper", "Burn wood"], correct: 1 },
+                { q: "Which part of the plant absorbs water from the soil?", options: ["Leaves", "Flowers", "Roots", "Stem"], correct: 2 }
+            ],
+
+            // Module 7: Ocean Friends & Plastic
+            7: [
+                { q: "What is the biggest threat to ocean animals today?", options: ["Too much fish food", "Plastic pollution", "Clean water", "Coral reefs"], correct: 1 },
+                { q: "How long does a plastic bottle take to decompose?", options: ["1 year", "10 years", "About 450 years", "1 month"], correct: 2 },
+                { q: "Which ocean animal often mistakes plastic bags for food?", options: ["Shark", "Sea turtle", "Starfish", "Crab"], correct: 1 },
+                { q: "What can you do to protect oceans?", options: ["Throw trash in the ocean", "Reduce single-use plastic", "Use more plastic bags", "Ignore beach litter"], correct: 1 },
+                { q: "What is a 'microplastic'?", options: ["A very large plastic item", "A tiny piece of broken-down plastic", "A type of sea creature", "A plastic toy"], correct: 1 }
+            ],
+
+            // Module 8: Mecha-Earth Defenders
+            8: [
+                { q: "What is air pollution?", options: ["Clean fresh air", "Harmful substances released into the air", "Wind blowing", "Rain falling"], correct: 1 },
+                { q: "Which of these causes air pollution?", options: ["Planting trees", "Vehicle exhaust and factory smoke", "Cycling to school", "Using solar energy"], correct: 1 },
+                { q: "What is smog?", options: ["A type of fog with pollutants", "A clean cloud", "Morning dew", "A type of rain"], correct: 0 },
+                { q: "How can we improve air quality?", options: ["Burn more coal", "Use public transport and plant trees", "Drive more cars", "Build more factories"], correct: 1 },
+                { q: "Which organ in our body is most affected by air pollution?", options: ["Heart", "Lungs", "Stomach", "Brain"], correct: 1 }
+            ],
+
+            // Module 9: The Food From Our Farms
+            9: [
+                { q: "What is organic farming?", options: ["Using lots of chemicals", "Farming without harmful pesticides and chemicals", "Growing food in factories", "Only growing fruits"], correct: 1 },
+                { q: "Why are bees important for farming?", options: ["They make honey only", "They help pollinate crops so food can grow", "They eat pests", "They water plants"], correct: 1 },
+                { q: "What is composting?", options: ["Burning food waste", "Turning food scraps into natural fertilizer", "Throwing away food", "Cooking food"], correct: 1 },
+                { q: "Which farming practice is eco-friendly?", options: ["Crop rotation", "Using excess pesticides", "Burning crop stubble", "Over-watering fields"], correct: 0 },
+                { q: "Why should we eat locally grown food?", options: ["It is always cheaper", "It reduces transport pollution and is fresher", "It tastes different", "There is no reason"], correct: 1 }
+            ],
+
+            // Module 10: My Tiny Footprint Game
+            10: [
+                { q: "What is a 'carbon footprint'?", options: ["A footprint made of coal", "The total amount of greenhouse gases we produce", "A type of shoe print", "A mark left by a car"], correct: 1 },
+                { q: "Which action has a SMALLER carbon footprint?", options: ["Driving alone to school", "Walking or cycling to school", "Taking a plane", "Leaving lights on all day"], correct: 1 },
+                { q: "How does eating less meat help the environment?", options: ["It doesn't help", "Meat production creates lots of greenhouse gases", "Vegetables pollute more", "Animals don't need farms"], correct: 1 },
+                { q: "Which uses LESS energy?", options: ["LED light bulb", "Old incandescent bulb", "Keeping lights on all night", "Using a generator"], correct: 0 },
+                { q: "What is the BEST way to reduce your carbon footprint?", options: ["Buy more things", "Reduce, reuse, and recycle", "Use more electricity", "Travel by airplane often"], correct: 1 }
+            ]
+        };
+
+        var moduleId = {{ module.id }};
+        var questions = allQuizzes[moduleId] || allQuizzes[1]; // fallback to module 1
+        var current = 0;
+        var score = 0;
+
+        function loadQuestion() {
+            document.getElementById("qNum").innerText = (current + 1);
+            document.getElementById("qLabel").innerText = "QUESTION " + (current + 1) + " OF 5";
+            document.getElementById("question").innerText = questions[current].q;
+            document.getElementById("feedback").innerText = "";
+            document.getElementById("progressFill").style.width = ((current / 5) * 100) + "%";
+
+            var container = document.getElementById("answersContainer");
+            container.innerHTML = "";
+
+            questions[current].options.forEach(function (opt, idx) {
+                var btn = document.createElement("button");
+                btn.className = "answer-btn";
+                btn.innerText = opt;
+                btn.onclick = function () { answer(idx); };
+                container.appendChild(btn);
+            });
+        }
+
+        function answer(choice) {
+            var buttons = document.querySelectorAll(".answer-btn");
+            var correctIdx = questions[current].correct;
+
+            // Disable all buttons
+            buttons.forEach(function (btn, idx) {
+                btn.disabled = true;
+                btn.style.pointerEvents = "none";
+                if (idx === correctIdx) {
+                    btn.classList.add("correct");
+                }
+                if (idx === choice && choice !== correctIdx) {
+                    btn.classList.add("wrong");
+                }
+            });
+
+            if (choice === correctIdx) {
+                score += 10;
+                document.getElementById("feedback").innerText = "✅ Correct! +10 marks";
+                document.getElementById("feedback").style.color = "#22c55e";
+            } else {
+                document.getElementById("feedback").innerText = "❌ Wrong! The correct answer is highlighted.";
+                document.getElementById("feedback").style.color = "#ef4444";
+            }
+
+            document.getElementById("scoreDisplay").innerText = score;
+
+            // Move to next question after a short delay
+            setTimeout(function () {
+                current++;
+                if (current < questions.length) {
+                    loadQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1500);
+        }
+
+        function showResults() {
+            document.getElementById("progressFill").style.width = "100%";
+
+            var gradeMsg = "";
+            if (score === 50) gradeMsg = "🌟 Perfect Score! Amazing!";
+            else if (score >= 40) gradeMsg = "🎉 Great Job! Well done!";
+            else if (score >= 30) gradeMsg = "👍 Good effort! Keep learning!";
+            else if (score >= 20) gradeMsg = "📚 Nice try! Review the topic and try again!";
+            else gradeMsg = "💪 Don't give up! Watch the video again and retry!";
+
+            document.querySelector(".quiz-box").innerHTML = `
+        <div class="results-box">
+            <h1>Quiz Complete!</h1>
+            <div class="final-score">${score}/50</div>
+            <p class="grade-msg">${gradeMsg}</p>
+            <button class="next-btn" onclick="submitQuiz()">Continue to Activity ➡️</button>
+        </div>
+    `;
+        }
+
+        function submitQuiz() {
+            fetch("/submit_quiz/" + moduleId, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ score: score })
+            }).then(function (resp) {
+                if (resp.redirected) {
+                    window.location.href = resp.url;
+                } else {
+                    window.location.href = "/dashboard";
+                }
+            }).catch(function () {
+                window.location.href = "/dashboard";
+            });
+        }
+
         loadQuestion();
-    } else {
-        window.location.href = "/game";
-    }
-}
 
-loadQuestion();
-
-</script>
+    </script>
 
 </body>
+
 </html>

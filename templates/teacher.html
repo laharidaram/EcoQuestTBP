@@ -1,16 +1,186 @@
-<h2>Teacher Dashboard</h2>
+<!DOCTYPE html>
+<html lang="en">
 
-<h3>Assign Module</h3>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard | EcoQuest</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
 
-<form method="POST" action="/assign">
-    Student ID: <input type="number" name="student_id"><br>
+<body class="admin-body">
+    <nav class="admin-nav">
+        <div class="nav-brand">EcoQuest Teacher</div>
+        <div class="nav-user">
+            <span>Welcome, {{ session['name'] }} 👋</span>
+            <a href="/" class="logout-btn">Logout</a>
+        </div>
+    </nav>
 
-    Module:
-    <select name="module_id">
-        {% for module in modules %}
-        <option value="{{module.id}}">{{module.title}}</option>
-        {% endfor %}
-    </select>
+    <main class="admin-main">
+        <header class="admin-header">
+            <h2>Your Classes Overview</h2>
+            <p>Assign modules and track student performance.</p>
+        </header>
 
-    <button type="submit">Assign</button>
-</form>
+        <section class="admin-grid">
+            <!-- Assignment Card -->
+            <div class="admin-card add-user-card">
+                <div class="card-header">
+                    <h3>Assign Module to Class</h3>
+                </div>
+                <div class="card-body">
+                    <form action="/assign" method="POST" class="add-user-form">
+                        <div class="form-group">
+                            <label>Target Class</label>
+                            <select name="grade_class" required>
+                                {% for cls in classes %}
+                                <option value="{{ cls }}">{{ cls }}</option>
+                                {% else %}
+                                <option value="">No classes assigned to you</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Select Modules (Select 4 or 5)</label>
+                            <div class="checkbox-group"
+                                style="max-height: 200px; overflow-y: auto; border: 1px solid var(--border-color); padding: 0.5rem; border-radius: 8px;">
+                                {% for module in modules %}
+                                <label
+                                    style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; cursor: pointer;">
+                                    <input type="checkbox" name="module_ids" value="{{ module.id }}">
+                                    <span>{{ module.title }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% if classes %}
+                        <button type="submit" class="btn primary-btn">Deploy Assignment</button>
+                        {% else %}
+                        <button type="button" class="btn primary-btn" disabled
+                            style="opacity:0.5; cursor:not-allowed;">No Classes Assigned</button>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+
+            <div class="lists-container">
+                <!-- Progress Board -->
+                <div class="admin-card list-card">
+                    <div class="card-header">
+                        <h3>Class Progress Board</h3>
+                    </div>
+                    <div class="card-body">
+                        {% for cls in classes %}
+                        <div style="margin-bottom: 2rem;">
+                            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                                <h4 style="margin: 0; color: var(--primary-color); border-bottom: 2px solid var(--primary-color);">
+                                    {{ cls }}</h4>
+                                <a href="/leaderboard?grade_class={{ cls|urlencode }}" class="btn" style="background:#ca8a04; color:white; padding:0.2rem 0.6rem; text-decoration:none; border-radius:4px; font-size:0.8rem; box-shadow:0 2px 4px rgba(0,0,0,0.1);">🏆 View Class Leaderboard</a>
+                            </div>
+                            <div class="user-list">
+                                {% set ns_students = namespace(count=0) %}
+                                {% for student in students %}
+                                {% if student.grade_class == cls %}
+                                {% set ns_students.count = ns_students.count + 1 %}
+                                <div class="user-item">
+                                    <div class="user-info">
+                                        <div class="user-name"><strong>{{ student.name }}</strong></div>
+                                    </div>
+                                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+                                        {% set ns_assignments = namespace(count=0) %}
+                                        {% for asn in assignments %}
+                                        {% if asn.grade_class == cls %}
+                                        {% set ns_assignments.count = ns_assignments.count + 1 %}
+                                        {% set ns = namespace(completed=false) %}
+                                        {% for p in progress_data %}
+                                        {% if p.student_id == student.id and p.module_id == asn.module_id and p.status
+                                        == 'completed' %}
+                                        {% set ns.completed = true %}
+                                        {% endif %}
+                                        {% endfor %}
+
+                                        {% set module_title = "Unknown" %}
+                                        {% for m in modules %}
+                                        {% if m.id == asn.module_id %}
+                                        {% set module_title = m.title %}
+                                        {% endif %}
+                                        {% endfor %}
+
+                                        <span
+                                            style="font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 99px; background: {% if ns.completed %}#dcfce7; color: #166534{% else %}#fee2e2; color: #991b1b{% endif %}; border: 1px solid currentColor;">
+                                            {{ module_title }}: {% if ns.completed %}Done{% else %}Pending{% endif %}
+                                        </span>
+                                        {% endif %}
+                                        {% endfor %}
+
+                                        {% if ns_assignments.count == 0 %}
+                                        <span
+                                            style="font-size: 0.75rem; color: var(--text-muted); font-style: italic;">No
+                                            modules assigned yet</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% endfor %}
+
+                                {% if ns_students.count == 0 %}
+                                <div class="empty-state" style="padding: 0.5rem; text-align: left;">
+                                    <p style="font-size: 0.9rem;">No students registered for this class.</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% else %}
+                        <p class="empty-state">You are not assigned to any classes yet. Ask an Admin to add them.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Activity Approvals Card -->
+                <div class="admin-card list-card" style="margin-top: 2rem;">
+                    <div class="card-header">
+                        <h3>Activity Approvals</h3>
+                        <span class="badge" style="background:#eab308;">{{ pending_uploads|length }} Pending</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="user-list">
+                            {% for p in pending_uploads %}
+                            <div class="user-item" style="align-items:flex-start; flex-direction:column; gap:1rem;">
+                                <div>
+                                    <strong style="font-size:1.1rem;">{{ p.student_name }}</strong> <span
+                                        style="color:var(--text-muted);">submitted an activity for</span> <strong>{{
+                                        p.module_title }}</strong>
+                                </div>
+                                <div
+                                    style="width:100%; text-align:center; background:#f1f5f9; padding:1rem; border-radius:8px;">
+                                    <img src="/static/uploads/{{ p.upload_path }}" alt="Student Activity"
+                                        style="max-height: 200px; max-width: 100%; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                </div>
+                                <div style="display:flex; gap:0.5rem; width:100%;">
+                                    <form action="/teacher_grade/{{ p.id }}" method="POST" style="flex:1;">
+                                        <input type="hidden" name="action" value="approve">
+                                        <button type="submit" class="btn primary-btn"
+                                            style="background:#16a34a;">Approve (+50 Pts)</button>
+                                    </form>
+                                    <form action="/teacher_grade/{{ p.id }}" method="POST" style="flex:1;">
+                                        <input type="hidden" name="action" value="reject">
+                                        <button type="submit" class="btn primary-btn" style="background:#dc2626;">Reject
+                                            Image</button>
+                                    </form>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="empty-state">No pending activities require approval.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+</body>
+
+</html>

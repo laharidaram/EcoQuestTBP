@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>3D Urban Eco-Runner - {{ module.title }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Inter', sans-serif; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top:0; left:0; z-index: 1;}
+        
+        #ui-layer { position: absolute; top:0; left:0; width:100%; height:100%; z-index: 2; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; box-sizing: border-box; }
+        .hud { display: flex; justify-content: space-between; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.5); font-size: 1.2rem; font-weight: bold; width: 100%; }
+        
+        .score-box { background: rgba(0,0,0,0.5); padding: 10px 20px; border-radius: 10px; border: 2px solid #38bdf8; }
+        
+        #game-over { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); padding: 40px; border-radius: 20px; text-align: center; border: 2px solid #38bdf8; color: white; pointer-events: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 20;}
+        #game-over h1 { margin-top:0; color: #ef4444; font-size: 2.5rem; }
+        #game-over p { font-size: 1.2rem; margin-bottom: 20px; }
+        .btn { padding: 12px 30px; font-size: 1.2rem; background: linear-gradient(135deg, #10b981, #047857); border: none; color: white; border-radius: 10px; cursor: pointer; font-weight: bold; transition: all 0.2s;}
+        .btn:hover { transform: scale(1.05); }
+
+        #start-screen { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); padding: 40px; border-radius: 20px; text-align: center; border: 2px solid #10b981; color: white; pointer-events: auto; z-index: 10; width: 450px; }
+        #start-screen h1 { color: #10b981; margin-top:0; }
+        .instructions { font-size: 1rem; color: #cbd5e1; margin-bottom: 25px; line-height: 1.5; text-align:left; }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="ui-layer">
+        <div class="hud">
+            <div class="score-box" style="border-color:#10b981;">Eco Score: <span id="scoreVal">0</span></div>
+            <div class="score-box" style="border-color:#ef4444;">Health: <span id="healthVal">100</span>%</div>
+        </div>
+    </div>
+
+    <div id="start-screen">
+        <h1>Urban Eco-Runner!</h1>
+        <div class="instructions">
+            🏃‍♀️ <b>Run for the Environment!</b><br>
+            • Press <b>SPACEBAR</b> to Jump.<br>
+            • Collect good choices like <b>Bikes 🚲</b> and <b>Solar Panels ☀️</b> for points.<br>
+            • Dodge pollution like <b>Smog ☁️</b> or <b>Cars 🚗</b> to protect your health!<br>
+            Ready to reduce your carbon footprint?
+        </div>
+        <button class="btn" id="start-btn">Start Running</button>
+    </div>
+
+    <div id="game-over">
+        <h1 id="endTitle">Run Over!</h1>
+        <p id="endMessage">You collected <span id="finalScore" style="color:#22c55e; font-weight:bold; font-size:1.5rem;">0</span> eco-points.</p>
+        <button class="btn" id="submit-btn" onclick="submitScore()">Submit Score & Return</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        const moduleId = {{ module.id }};
+        let isPlaying = false;
+        let score = 0;
+        let health = 100;
+        let speed = 0.3;
+
+        // --- Basic Setup ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0f172a); // Night city sky
+        scene.fog = new THREE.Fog(0x0f172a, 10, 50);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        // Position camera to look from the side (2.5D Side Scroller perspective)
+        camera.position.set(0, 5, 12);
+        camera.lookAt(0, 3, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6); 
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xa78bfa, 0.8); // Purple neon city light tint
+        dirLight.position.set(5, 10, 5);
+        scene.add(dirLight);
+
+        // --- Environment ---
+        // Road
+        const roadGeo = new THREE.BoxGeometry(100, 1, 10);
+        const roadMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+        const road = new THREE.Mesh(roadGeo, roadMat);
+        road.position.set(0, -0.5, 0);
+        scene.add(road);
+
+        // Buildings Generator (Parallax background)
+        const buildings = [];
+        const buildingMat1 = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+        const buildingMat2 = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+
+        for (let i = 0; i < 20; i++) {
+            const h = 5 + Math.random() * 15;
+            const w = 3 + Math.random() * 5;
+            const geo = new THREE.BoxGeometry(w, h, 4);
+            const mesh = new THREE.Mesh(geo, Math.random() > 0.5 ? buildingMat1 : buildingMat2);
+            
+            // Random x spread, z far back
+            mesh.position.set(-20 + Math.random() * 60, h/2, -8);
+            scene.add(mesh);
+            buildings.push(mesh);
+        }
+
+        // --- Helper: Create Emoji Sprites ---
+        function createEmojiSprite(emoji, size = 120, flipH = false) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.font = size + "px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            
+            if (flipH) {
+                ctx.translate(256, 0);
+                ctx.scale(-1, 1);
+            }
+            
+            ctx.fillText(emoji, 128, 128);
+            
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+            return new THREE.Sprite(mat);
+        }
+
+        // --- Player (The Girl) ---
+        const player = createEmojiSprite('🏃‍♀️', 180, true);
+        player.scale.set(4, 4, 1);
+        player.position.set(-4, 1.5, 0); // Start on left side of screen
+        scene.add(player);
+
+        // Jump Physics
+        let velocityY = 0;
+        const gravity = -0.015;
+        const jumpPower = 0.4;
+        let isJumping = false;
+
+        window.addEventListener('keydown', (e) => {
+            if (!isPlaying) return;
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                if (!isJumping) {
+                    velocityY = jumpPower;
+                    isJumping = true;
+                }
+            }
+        });
+        
+        // Touch jump for mobile logic
+        window.addEventListener('touchstart', () => {
+            if (isPlaying && !isJumping) {
+                velocityY = jumpPower;
+                isJumping = true;
+            }
+        });
+
+        // --- Obstacles / Collectibles ---
+        const items = [];
+        const ecoEmojis = ['🚲', '☀️', '🛍️', '🌳']; // Good items
+        const pollEmojis = ['☁️', '🚗', '🗑️', '🛢️']; // Bad items
+
+        function spawnItem() {
+            if (!isPlaying) return;
+            
+            const isGood = Math.random() > 0.5;
+            const emojiList = isGood ? ecoEmojis : pollEmojis;
+            const emoji = emojiList[Math.floor(Math.random() * emojiList.length)];
+            
+            const sprite = createEmojiSprite(emoji, 140);
+            sprite.scale.set(3, 3, 1);
+            
+            // Spawn position: X far right
+            // Y either ground level or jump level
+            const isHigh = Math.random() > 0.5;
+            sprite.position.set(20, isHigh ? 4 : 1.5, 0);
+            
+            sprite.userData = { isGood: isGood, active: true };
+            scene.add(sprite);
+            items.push(sprite);
+        }
+
+        setInterval(spawnItem, 1200); // 1.2s between spawns
+
+        // --- Animation Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isPlaying) {
+                // Background scrolling
+                buildings.forEach(b => {
+                    b.position.x -= speed * 0.5; // Parallax is slower
+                    if (b.position.x < -30) {
+                        b.position.x = 30 + Math.random() * 10;
+                    }
+                });
+
+                // Physics (Jumping)
+                player.position.y += velocityY;
+                velocityY += gravity;
+
+                // Floor collision
+                if (player.position.y <= 1.5) {
+                    player.position.y = 1.5;
+                    velocityY = 0;
+                    isJumping = false;
+                }
+
+                // Speed increases
+                speed += 0.0001;
+
+                // Item move and collision
+                for (let i = items.length - 1; i >= 0; i--) {
+                    let item = items[i];
+                    if (!item.userData.active) continue;
+
+                    item.position.x -= speed;
+
+                    // Collision math: Distance between roughly centers
+                    const distX = Math.abs(item.position.x - player.position.x);
+                    const distY = Math.abs(item.position.y - player.position.y);
+
+                    if (distX < 1.5 && distY < 2) {
+                        item.userData.active = false;
+                        scene.remove(item);
+
+                        if (item.userData.isGood) {
+                            score += 5;
+                            document.getElementById('scoreVal').innerText = score;
+                            scene.background.setHex(0x064e3b); // Flash green
+                            setTimeout(() => scene.background.setHex(0x0f172a), 100);
+
+                            if (score >= 50) {
+                                document.getElementById('endTitle').innerText = "Max Score Achieved!";
+                                document.getElementById('endMessage').innerHTML = 'You achieved the maximum limit of <span id="finalScore" style="color:#10b981; font-weight:bold; font-size:1.5rem;">50</span> points!';
+                                gameOver();
+                            }
+                        } else {
+                            health -= 34; // 3 hits = Game over
+                            document.getElementById('healthVal').innerText = Math.max(0, health);
+                            scene.background.setHex(0x7f1d1d); // Flash red
+                            setTimeout(() => scene.background.setHex(0x0f172a), 100);
+
+                            if (health <= 0) {
+                                document.getElementById('endTitle').innerText = "Too Much Pollution!";
+                                gameOver();
+                            }
+                        }
+                    } else if (item.position.x < -15) {
+                        // Off screen
+                        item.userData.active = false;
+                        scene.remove(item);
+                        items.splice(i, 1);
+                    }
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            document.getElementById('finalScore').innerText = Math.min(50, score);
+            document.getElementById('game-over').style.display = 'block';
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('start-screen').style.display = 'none';
+            isPlaying = true;
+        });
+
+        animate();
+
+        // Server submit
+        window.submitScore = function() {
+            let finalS = Math.min(50, score);
+            fetch("/submit_game/" + moduleId, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ score: finalS })
+            }).then(() => {
+                window.location.href = "/dashboard";
+            }).catch(() => { window.location.href = "/dashboard"; });
+        };
+    </script>
+</body>
+</html>
